@@ -89,7 +89,7 @@ Slider 保留 36px 高的透明原生 range 作为表单、指针和键盘交互
 | `description`   | `string`                          | -              | 显示在滑块前的补充说明。                        |
 | `hint`          | `string`                          | -              | 无错误时显示的辅助提示。                        |
 | `disabled`      | `boolean`                         | `false`        | 是否禁用滑块。                                  |
-| `readonly`      | `boolean`                         | `false`        | 是否只读展示并阻止数值变化。                    |
+| `readonly`      | `boolean`                         | `false`        | 是否只读展示并阻止数值变化（含拖动和键盘）。    |
 | `required`      | `boolean`                         | `false`        | 是否启用必填验证并接入 `McForm`。               |
 | `rules`         | `McRule<number>[]`                | `[]`           | 字段验证规则列表，规则可同步或异步返回结果。    |
 | `errorMessages` | `string \| string[]`              | -              | 外部错误消息；提供后直接显示为错误状态。        |

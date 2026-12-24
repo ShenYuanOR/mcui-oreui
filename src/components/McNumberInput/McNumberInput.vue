@@ -48,10 +48,14 @@ const { rootAttrs, controlAttrs } = useMcRoutedAttrs()
 const locale = useMcLocale()
 const editing = ref(false)
 const text = ref(props.modelValue === null ? '' : String(props.modelValue))
+// Unparseable text stays visible and is reported instead of being silently replaced by null.
+const parseError = ref(false)
 watch(
   () => props.modelValue,
   (value) => {
-    if (!editing.value) text.value = value === null ? '' : String(value)
+    if (editing.value) return
+    text.value = value === null ? '' : String(value)
+    parseError.value = false
   },
 )
 const validation = useMcValidation({
@@ -61,26 +65,52 @@ const validation = useMcValidation({
   rules: () => props.rules,
   required: () => props.required,
   disabled: () => props.disabled,
-  errorMessages: () => props.errorMessages,
+  errorMessages: () => {
+    const external = props.errorMessages
+      ? Array.isArray(props.errorMessages)
+        ? props.errorMessages
+        : [props.errorMessages]
+      : []
+    return parseError.value ? [...external, locale.t('invalid')] : external
+  },
   validateOn: () => props.validateOn,
-  emitReset: (value) => emit('update:modelValue', value),
+  emitReset: (value) => {
+    parseError.value = false
+    editing.value = false
+    text.value = value === null ? '' : String(value)
+    emit('update:modelValue', value)
+  },
 })
 function normalize(value: number) {
   return Number(Math.min(props.max, Math.max(props.min, value)).toPrecision(12))
 }
 function commit() {
   editing.value = false
-  const parsed = text.value.trim() === '' ? null : Number(text.value)
-  const value = parsed === null || !Number.isFinite(parsed) ? null : normalize(parsed)
+  const raw = text.value.trim()
+  const parsed = raw === '' ? null : Number(raw)
+  if (parsed !== null && !Number.isFinite(parsed)) {
+    parseError.value = true
+    validation.onBlur()
+    return
+  }
+  parseError.value = false
+  const value = parsed === null ? null : normalize(parsed)
   text.value = value === null ? '' : String(value)
   emit('update:modelValue', value)
   emit('change', value)
   validation.onBlur()
 }
-function stepBy(direction: 1 | -1) {
+/** Steps along the grid anchored at a finite `min` (or 0); off-grid values snap to the neighbouring grid point first. */
+function stepBy(direction: 1 | -1, multiplier = 1) {
   if (props.disabled || props.readonly) return
-  const base = props.modelValue ?? (Number.isFinite(props.min) ? props.min : 0)
-  const value = normalize(base + props.step * direction)
+  const origin = Number.isFinite(props.min) ? props.min : 0
+  const step = props.step > 0 ? props.step : 1
+  const base = props.modelValue ?? origin
+  const index = (base - origin) / step
+  const epsilon = 1e-9
+  const nextIndex = direction > 0 ? Math.floor(index + epsilon) + multiplier : Math.ceil(index - epsilon) - multiplier
+  const value = normalize(origin + nextIndex * step)
+  parseError.value = false
   text.value = String(value)
   emit('update:modelValue', value)
   emit('change', value)
@@ -88,9 +118,12 @@ function stepBy(direction: 1 | -1) {
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowUp') stepBy(1)
   else if (event.key === 'ArrowDown') stepBy(-1)
+  else if (event.key === 'PageUp') stepBy(1, 10)
+  else if (event.key === 'PageDown') stepBy(-1, 10)
   else if (event.key === 'Enter') commit()
   else if (event.key === 'Escape') {
     text.value = props.modelValue === null ? '' : String(props.modelValue)
+    parseError.value = false
     editing.value = false
   } else return
   event.preventDefault()

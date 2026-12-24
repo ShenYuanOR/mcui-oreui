@@ -36,7 +36,7 @@ const options = [
 </template>
 ```
 
-展开时选择器会像按钮一样向下压入 4px，右侧三角旋转 180°；收起后恢复。它使用 Connected Overlay，支持方向键、Home、End、Enter、Space 与 Escape。选项列表为空时 Enter / Space 不会吞掉按键去选择 `-1`。需要输入搜索时请使用 [Autocomplete](./autocomplete)。
+展开时选择器会像按钮一样向下压入 4px，右侧三角旋转 180°；收起后恢复。它使用 Connected Overlay，支持方向键、Home、End、Enter、Space 与 Escape；展开时按 Tab 或焦点离开触发器会收起列表。选项列表为空时 Enter / Space 不会吞掉按键去选择 `-1`。需要输入搜索时请使用 [Autocomplete](./autocomplete)。
 
 ## 验证机制
 

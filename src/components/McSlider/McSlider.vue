@@ -70,9 +70,26 @@ function commit(value: number) {
   emit('change', next)
 }
 function onInput(event: Event) {
-  commit(Number((event.target as HTMLInputElement).value))
+  const input = event.target as HTMLInputElement
+  if (props.readonly) {
+    // A native range moves before Vue sees the event; put it back so readonly really cannot change.
+    input.value = String(normalized.value)
+    return
+  }
+  commit(Number(input.value))
 }
+function blockReadonlyDrag(event: Event) {
+  if (!props.readonly) return
+  // Stop the native thumb drag but keep click-to-focus.
+  event.preventDefault()
+  ;(event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true })
+}
+const navigationKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'])
 function onKeydown(event: KeyboardEvent) {
+  if (props.readonly) {
+    if (navigationKeys.has(event.key)) event.preventDefault()
+    return
+  }
   const page = props.step * 10
   if (event.key === 'Home') commit(props.min)
   else if (event.key === 'End') commit(props.max)
@@ -126,6 +143,9 @@ defineExpose(validation)
             :aria-invalid="Boolean(validation.errorMessage.value)"
             :aria-describedby="[field.descriptionId, field.messageId].filter(Boolean).join(' ') || undefined"
             @input="onInput"
+            @change="readonly && onInput($event)"
+            @pointerdown="blockReadonlyDrag"
+            @mousedown="blockReadonlyDrag"
             @keydown="onKeydown"
             @blur="validation.onBlur"
           />

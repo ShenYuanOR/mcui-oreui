@@ -80,6 +80,11 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   if (!open.value) return
+  if (event.key === 'Tab') {
+    // Let focus move on, but never leave the listbox floating behind it.
+    setOpen(false)
+    return
+  }
   if (event.key === 'Escape') setOpen(false)
   else if (event.key === 'Home') activeIndex.value = firstEnabled(-1, 1)
   else if (event.key === 'End') activeIndex.value = firstEnabled(items.value.length, -1)
@@ -88,6 +93,12 @@ function onKeydown(event: KeyboardEvent) {
   else if ((event.key === 'Enter' || event.key === ' ') && activeIndex.value >= 0) select(activeIndex.value)
   else return
   event.preventDefault()
+}
+function onBlur(event: FocusEvent) {
+  const next = event.relatedTarget
+  const list = typeof document !== 'undefined' ? document.getElementById(listboxId.value) : null
+  if (!(next instanceof Node && list?.contains(next))) setOpen(false)
+  validation.onBlur()
 }
 watch(
   () => props.disabled,
@@ -150,7 +161,7 @@ defineExpose({ ...validation, open, close: () => setOpen(false) })
             :disabled="disabled"
             :aria-readonly="readonly || undefined"
             @keydown="onKeydown"
-            @blur="validation.onBlur"
+            @blur="onBlur"
           >
             <span :class="{ 'mc-select__placeholder': !selected }">{{
               selected?.title ?? (placeholder || locale.t('open'))

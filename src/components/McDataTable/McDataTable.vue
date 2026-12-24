@@ -4,6 +4,7 @@ import './style.css'
 import { computed, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
 import { useMcLocale } from '../../framework/locale'
 import McCheckbox from '../McCheckbox'
+import { McFormIsolation } from '../_shared/formIsolation'
 import McPagination from '../McPagination'
 import McSelect from '../McSelect'
 import McSpinner from '../McSpinner'
@@ -89,6 +90,15 @@ watch(
 
 const keyOf = (item: McDataTableItem) =>
   typeof props.itemKey === 'function' ? props.itemKey(item) : item[props.itemKey]
+/** Names a row for its selection checkbox from the first readable cell, not just the raw item key. */
+function rowLabel(item: McDataTableItem, index: number) {
+  for (const header of props.headers) {
+    const value = item[header.key]
+    if ((typeof value === 'string' && value.trim()) || typeof value === 'number') return String(value)
+  }
+  const key = keyOf(item)
+  return typeof key === 'string' || typeof key === 'number' ? String(key) : String(index + 1)
+}
 const normalizedSearch = computed(() => localOptions.value.search.trim().toLocaleLowerCase())
 const filtered = computed(() =>
   props.mode === 'server' || !normalizedSearch.value
@@ -186,6 +196,7 @@ function updatePage(value: number) {
   updateOptions({ page: value })
 }
 function updateItemsPerPage(value: number) {
+  if (!Number.isFinite(value) || value < 1) return
   updateOptions({ itemsPerPage: value, page: 1 })
 }
 function toggleSort(header: McDataTableHeader) {
@@ -242,12 +253,14 @@ watch(pageCount, (count) => {
       <template #header
         ><tr>
           <th v-if="showSelect" class="mc-data-table__select">
-            <McCheckbox
-              :model-value="allDisplayedSelected"
-              :indeterminate="someDisplayedSelected && !allDisplayedSelected"
-              :aria-label="locale.t('selectAll')"
-              @update:model-value="toggleAll"
-            />
+            <McFormIsolation>
+              <McCheckbox
+                :model-value="allDisplayedSelected"
+                :indeterminate="someDisplayedSelected && !allDisplayedSelected"
+                :aria-label="locale.t('selectAll')"
+                @update:model-value="toggleAll"
+              />
+            </McFormIsolation>
           </th>
           <th
             v-for="header in headers"
@@ -304,11 +317,13 @@ watch(pageCount, (count) => {
         </tr>
         <tr v-for="(item, index) in displayed" v-else :key="String(keyOf(item))" class="mc-data-table__row">
           <td v-if="showSelect" class="mc-data-table__select">
-            <McCheckbox
-              :model-value="modelValue.some((value) => Object.is(value, keyOf(item)))"
-              :aria-label="String(keyOf(item))"
-              @update:model-value="(selected) => toggle(item, selected)"
-            />
+            <McFormIsolation>
+              <McCheckbox
+                :model-value="modelValue.some((value) => Object.is(value, keyOf(item)))"
+                :aria-label="locale.t('selectRow', { row: rowLabel(item, index) })"
+                @update:model-value="(selected) => toggle(item, selected)"
+              />
+            </McFormIsolation>
           </td>
           <td v-for="header in headers" :key="header.key" :class="`mc-data-table__cell--${header.align || 'start'}`">
             <component
@@ -327,12 +342,14 @@ watch(pageCount, (count) => {
       <label class="mc-data-table__page-size">
         <span>{{ locale.t('itemsPerPage') }}</span>
         <span class="mc-data-table__page-size-control">
-          <McSelect
-            :model-value="localOptions.itemsPerPage"
-            :options="pageSizeOptions.map((value) => ({ title: String(value), value }))"
-            :aria-label="locale.t('itemsPerPage')"
-            @update:model-value="updateItemsPerPage(Number($event))"
-          />
+          <McFormIsolation>
+            <McSelect
+              :model-value="localOptions.itemsPerPage"
+              :options="pageSizeOptions.map((value) => ({ title: String(value), value }))"
+              :aria-label="locale.t('itemsPerPage')"
+              @update:model-value="updateItemsPerPage(Number($event))"
+            />
+          </McFormIsolation>
         </span>
       </label>
       <mc-pagination :model-value="localOptions.page" :length="pageCount" @update:model-value="updatePage" />

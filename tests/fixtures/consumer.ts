@@ -1,5 +1,6 @@
 import { createApp, h, type GlobalComponents } from 'vue'
-import { createMcUI } from 'mcui-oreui'
+import { createMcUI, registerMcIcons } from 'mcui-oreui'
+import { createMcUI as createMcUICore, type McUICoreOptions } from 'mcui-oreui/core'
 import McButton from 'mcui-oreui/components/McButton'
 import McContainer from 'mcui-oreui/components/McContainer'
 import McDataTable from 'mcui-oreui/components/McDataTable'
@@ -48,3 +49,11 @@ createApp({
       ])
   },
 }).use(plugin)
+
+const coreOptions: McUICoreOptions = {
+  components: { McButton },
+  theme: { themes: { night: { dark: true, colorScheme: 'dark' } } },
+}
+const corePlugin = createMcUICore(coreOptions)
+registerMcIcons({}, 'mc', corePlugin.services.icons)
+createApp({ render: () => h(McButton, null, () => 'Core') }).use(corePlugin)

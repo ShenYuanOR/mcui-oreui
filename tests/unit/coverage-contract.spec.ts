@@ -403,7 +403,8 @@ describe('coverage-enforced public contracts', () => {
 
     expect(wrapper.find('.mc-list__item-slot--left').exists()).toBe(true)
     expect(wrapper.emitted('change')).toBeTruthy()
-    expect(single.emitted('change')).toEqual([['two']])
+    // interactive:false rows are display-only and cannot be selected.
+    expect(single.emitted('change')).toBeUndefined()
     expect(plain.attributes('role')).toBe('list')
   })
 
@@ -420,7 +421,7 @@ describe('coverage-enforced public contracts', () => {
       props: { name: 'custom', size: 16, 'aria-label': 'custom' },
       global: { plugins: [createMcUI({ icons: { sets: { mc: { icons: { custom: CustomIcon } } } } })] },
     })
-    const fromSlot = mount(McIcon, { slots: { default: ' coverage ' } })
+    const fromSlot = mount(McIcon, { slots: { default: ' coverage-missing ' } })
 
     expect(mask.find('.mc-icon--pixel-mask').exists()).toBe(true)
     expect(colored.find('[role="img"]').exists()).toBe(true)

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import '../../styles/component-core.css'
 import './style.css'
-import { computed } from 'vue'
+import { computed, h, useAttrs, type FunctionalComponent } from 'vue'
 import { useSound } from '../../composables/useSound'
-import { useMcDefaults } from '../../framework/defaults'
-import { useMcRoutedAttrs } from '../../utils/attrs'
 import McIcon from '../McIcon'
 import McTooltip from '../McTooltip'
 
@@ -14,23 +12,30 @@ export type McButtonVariant = 'normal' | 'primary' | 'error' | 'plain'
 export type McButtonSize = 'extra_small' | 'small' | 'middle' | 'large'
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<{
-  variant?: McButtonVariant
-  size?: McButtonSize
-  disabled?: boolean
-  loading?: boolean
-  icon?: string
-  tip?: string
-  color?: string
-  type?: 'button' | 'submit' | 'reset'
-}>()
+const props = withDefaults(
+  defineProps<{
+    variant?: McButtonVariant
+    size?: McButtonSize
+    disabled?: boolean
+    loading?: boolean
+    icon?: string
+    tip?: string
+    color?: string
+    type?: 'button' | 'submit' | 'reset'
+  }>(),
+  { variant: 'normal', size: 'middle', disabled: false, loading: false, type: 'button' },
+)
 const emit = defineEmits<{ (event: 'click', value: MouseEvent): void }>()
-const { rootAttrs, controlAttrs } = useMcRoutedAttrs()
-const defaults = useMcDefaults('McButton') as Record<string, unknown>
-const variant = computed(() => props.variant ?? (defaults.variant as McButtonVariant) ?? 'normal')
-const size = computed(() => props.size ?? (defaults.size as McButtonSize) ?? 'middle')
-const isDisabled = computed(() => props.disabled ?? (defaults.disabled as boolean) ?? false)
-const isLoading = computed(() => props.loading ?? (defaults.loading as boolean) ?? false)
+const attrs = useAttrs()
+// Only wrap in a Tooltip (and its Overlay) when there is a tip, so class/style always reach the real <button>.
+// Returning the single <button> vnode (not a fragment) keeps `$el` pointing at the button.
+const TipWrapper: FunctionalComponent<{ tip?: string }> = (wrapperProps, { slots }) =>
+  wrapperProps.tip ? h(McTooltip, { content: wrapperProps.tip }, slots) : slots.default?.()[0]
+TipWrapper.props = ['tip']
+const variant = computed(() => props.variant)
+const size = computed(() => props.size)
+const isDisabled = computed(() => props.disabled)
+const isLoading = computed(() => props.loading)
 
 function click(event: MouseEvent) {
   if (isDisabled.value || isLoading.value) return
@@ -40,9 +45,9 @@ function click(event: MouseEvent) {
 </script>
 
 <template>
-  <mc-tooltip v-bind="rootAttrs" :content="tip" :disabled="!tip">
+  <tip-wrapper :tip="tip">
     <button
-      v-bind="controlAttrs"
+      v-bind="attrs"
       class="mc-button"
       :class="[
         `mc-button--${variant}`,
@@ -50,7 +55,7 @@ function click(event: MouseEvent) {
         { 'mc-button--loading': isLoading, 'mc-button--custom': color },
       ]"
       :style="color ? { '--mc-button-color': color } : undefined"
-      :type="type ?? (defaults.type as 'button' | 'submit' | 'reset') ?? 'button'"
+      :type="type"
       :disabled="isDisabled || isLoading"
       :aria-busy="isLoading || undefined"
       @click="click"
@@ -61,5 +66,5 @@ function click(event: MouseEvent) {
         <slot />
       </span>
     </button>
-  </mc-tooltip>
+  </tip-wrapper>
 </template>

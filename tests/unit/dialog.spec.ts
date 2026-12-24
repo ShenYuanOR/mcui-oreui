@@ -1,6 +1,7 @@
-import { mount } from '@vue/test-utils'
+import { defineComponent, nextTick, ref } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { McConfirm, McDialog } from '../../src'
+import { McConfirm, McDialog, McDrawer } from '../../src'
 
 describe('Dialog component family', () => {
   it('uses the Dialog body and actions sections for Confirm', () => {
@@ -46,5 +47,28 @@ describe('Dialog component family', () => {
     await wrapper.get('.mc-dialog__close').trigger('click')
     expect(wrapper.emitted('cancel')).toHaveLength(1)
     expect(wrapper.emitted('confirm')).toBeUndefined()
+  })
+
+  it.each([
+    ['McDialog', McDialog],
+    ['McDrawer', McDrawer],
+  ])('returns focus to the previously focused element when %s closes via v-model', async (_, Overlay) => {
+    const Host = defineComponent({
+      components: { Overlay },
+      setup: () => ({ open: ref(false) }),
+      template: `<div><button id="opener" type="button" @click="open = true">Open</button><overlay v-model="open" :teleport="false" title="Panel"><button id="inside" type="button">Inside</button></overlay></div>`,
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    const opener = wrapper.get('#opener').element as HTMLButtonElement
+    opener.focus()
+    await wrapper.get('#opener').trigger('click')
+    await flushPromises()
+    await nextTick()
+    expect(document.activeElement).not.toBe(opener)
+    expect(wrapper.get('.mc-overlay__content').element.contains(document.activeElement)).toBe(true)
+    ;(wrapper.vm as unknown as { open: boolean }).open = false
+    await flushPromises()
+    expect(document.activeElement).toBe(opener)
+    wrapper.unmount()
   })
 })

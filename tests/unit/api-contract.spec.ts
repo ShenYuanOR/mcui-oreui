@@ -105,8 +105,11 @@ describe('2.0 public API contract', () => {
       props: { color: '#ff6600' },
       attrs: { class: 'outer-button', 'data-action': 'play', 'aria-label': 'Play', name: 'play' },
     })
-    expect(button.get('.mc-tooltip').classes()).toContain('outer-button')
-    expect(button.get('.mc-tooltip').attributes('data-action')).toBe('play')
+    // Without a tip there is no Tooltip/Overlay wrapper: every attribute lands on the real <button>.
+    expect(button.find('.mc-tooltip').exists()).toBe(false)
+    expect(button.element.tagName).toBe('BUTTON')
+    expect(button.get('button').classes()).toContain('outer-button')
+    expect(button.get('button').attributes('data-action')).toBe('play')
     expect(button.get('button').attributes('aria-label')).toBe('Play')
     expect(button.get('button').attributes('name')).toBe('play')
     expect(button.get('button').attributes()).not.toHaveProperty('color')

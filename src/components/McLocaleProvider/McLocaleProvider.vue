@@ -25,16 +25,18 @@ const value = createMcLocale(
   parent,
 )
 provide(mcLocaleKey, value)
+// Without an own locale the scope keeps following later parent locale switches.
 watch(
-  () => props.locale,
+  () => props.locale || parent.locale.value,
   (locale) => {
-    value.setLocale(locale || parent.locale.value)
+    value.setLocale(locale)
   },
 )
 watch(
   () => props.messages,
   (messages) => {
-    if (messages) Object.assign(value.messages, messages)
+    for (const name of Object.keys(value.messages)) delete value.messages[name]
+    if (messages) value.mergeMessages(messages)
   },
   { deep: true },
 )

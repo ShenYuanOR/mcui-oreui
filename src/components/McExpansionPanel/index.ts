@@ -1,2 +1,2 @@
-export { default } from './McExpansionPanel.vue'
+export { default } from './McExpansionPanel'
 export * from './McExpansionPanel.vue'

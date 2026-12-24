@@ -1,4 +1,4 @@
-import { computed, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { computed, reactive, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useMcService } from './fallback'
 import type { McLocaleMessages, McLocaleOptions } from './types'
 
@@ -23,6 +23,8 @@ export const defaultMcMessages: Record<string, McLocaleMessages> = {
     itemsPerPage: '每页条数',
     search: '搜索',
     selectAll: '全选',
+    selectRow: '选择行：{row}',
+    remove: '移除',
     fileDrop: '拖放文件到此处，或点击选择',
     fileType: '仅支持：{accept}',
     clearFiles: '清除文件',
@@ -53,6 +55,8 @@ export const defaultMcMessages: Record<string, McLocaleMessages> = {
     itemsPerPage: 'Items per page',
     search: 'Search',
     selectAll: 'Select all',
+    selectRow: 'Select row: {row}',
+    remove: 'Remove',
     fileDrop: 'Drop files here, or click to browse',
     fileType: 'Only these types are allowed: {accept}',
     clearFiles: 'Clear files',
@@ -68,11 +72,18 @@ export const defaultMcMessages: Record<string, McLocaleMessages> = {
 export interface McLocaleInstance {
   locale: Ref<string>
   fallback: string
+  /**
+   * Reactive message packs owned by this instance. Root instances include the built-in packs;
+   * scoped instances hold only their overrides and resolve missing keys through the parent chain.
+   */
   messages: Record<string, McLocaleMessages>
+  parent?: McLocaleInstance
   isRtl: ComputedRef<boolean>
   dir: ComputedRef<'ltr' | 'rtl'>
   t: (key: string, params?: Record<string, string | number>) => string
   setLocale: (locale: string) => void
+  /** Deep-merges message packs into this instance, key by key. */
+  mergeMessages: (messages: Record<string, McLocaleMessages>) => void
 }
 
 export const mcLocaleKey: InjectionKey<McLocaleInstance> = Symbol.for('mcui:locale')
@@ -86,10 +97,48 @@ function readMessage(messages: McLocaleMessages | undefined, key: string): strin
   return typeof current === 'string' ? current : undefined
 }
 
+function isMessageTree(value: unknown): value is McLocaleMessages {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function mergeMessageTree(target: McLocaleMessages, source: McLocaleMessages): McLocaleMessages {
+  for (const [key, value] of Object.entries(source)) {
+    const current = target[key]
+    if (isMessageTree(value)) {
+      target[key] = mergeMessageTree(isMessageTree(current) ? current : {}, value)
+    } else if (value !== undefined) {
+      target[key] = value
+    }
+  }
+  return target
+}
+
+function mergeMessagePacks(
+  target: Record<string, McLocaleMessages>,
+  packs: Record<string, McLocaleMessages> | undefined,
+): Record<string, McLocaleMessages> {
+  for (const [name, pack] of Object.entries(packs ?? {})) {
+    if (!isMessageTree(pack)) continue
+    target[name] = mergeMessageTree(isMessageTree(target[name]) ? target[name] : {}, pack)
+  }
+  return target
+}
+
+function lookup(instance: McLocaleInstance, locale: string, key: string): string | undefined {
+  for (let current: McLocaleInstance | undefined = instance; current; current = current.parent) {
+    const value = readMessage(current.messages[locale], key)
+    if (value !== undefined) return value
+  }
+  return undefined
+}
+
 export function createMcLocale(options: McLocaleOptions = {}, parent?: McLocaleInstance): McLocaleInstance {
   const locale = ref(options.locale ?? parent?.locale.value ?? 'zh-CN')
   const fallback = options.fallback ?? parent?.fallback ?? 'en'
-  const messages = { ...defaultMcMessages, ...(parent?.messages ?? {}), ...(options.messages ?? {}) }
+  // Built-in packs live on the root only; overriding one key keeps every other key of that language.
+  const messages = reactive(
+    mergeMessagePacks(parent ? {} : mergeMessagePacks({}, defaultMcMessages), options.messages),
+  ) as Record<string, McLocaleMessages>
   const rtlLocales = Array.isArray(options.rtl)
     ? new Set(options.rtl)
     : new Set(
@@ -104,24 +153,30 @@ export function createMcLocale(options: McLocaleOptions = {}, parent?: McLocaleI
   )
   const dir = computed(() => (isRtl.value ? 'rtl' : 'ltr'))
 
-  return {
+  const instance: McLocaleInstance = {
     locale,
     fallback,
     messages,
+    parent,
     isRtl,
     dir,
     t(key, params = {}) {
       const template =
-        readMessage(messages[locale.value], key) ??
-        readMessage(messages[fallback], key) ??
-        readMessage(messages.en, key) ??
+        lookup(instance, locale.value, key) ??
+        lookup(instance, fallback, key) ??
+        lookup(instance, 'en', key) ??
+        readMessage(defaultMcMessages.en, key) ??
         key
       return template.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
     },
     setLocale(nextLocale: string) {
       locale.value = nextLocale
     },
+    mergeMessages(next) {
+      mergeMessagePacks(messages, next)
+    },
   }
+  return instance
 }
 
 export function useMcLocale(): McLocaleInstance {

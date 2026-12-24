@@ -1,2 +1,2 @@
-export { default } from './McBreadcrumbs.vue'
+export { default } from './McBreadcrumbs'
 export * from './McBreadcrumbs.vue'

@@ -4,6 +4,49 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-24
+
+### Added
+
+- 新增只装服务的插件入口 `mcui-oreui/core`：`createMcUI({ components })` 只注册传入的组件；`mcui-oreui` 的 `createMcUI()` 继续作为全量注册入口。`check:size` 为只装服务、只装服务加 Button 和全量插件三种 fixture 设置 gzip 预算。
+- 主题定义新增 `colorScheme`，默认仍为 `'only light'`；`tokens.css` 改为 `color-scheme: var(--mc-color-scheme, only light)`。
+
+### Changed
+
+- 默认调色板、字体栈与 `color-scheme` 统一由 `scripts/theme-tokens.json` 生成 JS 主题、`tokens.css` 与 Utilities 回退值。原先两份对不上的值以 `<mc-app>` 实际内联写入的 JS 主题为准：`--mc-text-inverse` 为 `#3c3c3c`，`--mc-scrim` 为 `rgba(0, 0, 0, 0.62)`。
+- 插件不再额外注册 kebab-case 组件名；Vue 会把 `<mc-button>` 解析到 `McButton`。
+- `registerMcIcons()` / `getMcIcon()` / `hasMcIcon()` 去掉“最后安装的 App”全局指针。组件外调用写入进程级注册表，所有插件实例都会读到，所以 `app.use()` 之前注册的图标不再丢失；新增可选的实例参数，SSR 按请求注册时传 `mcui.services.icons`。
+- 弹层锁定滚动时按滚动条宽度补偿 `html` 的 `padding-inline-end`，页面不再横向跳动。
+- PR CI 增加 Firefox / WebKit 浏览器测试和 Node 22 / 24 兼容任务；`dev` 上只改文档的推送不再发布 `next` 预发布版本。
+- Defaults 改为组件在解析 Props 时从 `inject()` 合并：`McApp` / `McDefaultsProvider` 不再改写或克隆插槽 VNode，避免 SSR 水合失败；默认值可以穿透用户自己的页面组件。
+
+### Removed
+
+- 移除随包分发的 Minecraft Ten / Seven / Five 字体文件。字体元数据写明 `(c) 2015-2020 Mojang AB. All rights reserved.`，不能以 MIT 再分发。`styles/fonts.css` 改为只声明 `local()` 来源，使用方需自备字体文件。
+
+### Fixed
+
+- Boolean Prop 只有在没传时才取 Defaults，显式 `false` 不再被默认值覆盖；`McDefaultsProvider` 的 `defaults` 更新会同步到已挂载的后代。
+- Locale `messages` 按语言、按键深合并，只覆盖一个键不再让整包回退到英文；`McLocaleProvider` 的 `messages` 响应更新，未传 `locale` 的子 Provider 跟随父级之后的语言切换，`McThemeProvider` 跟随父级之后的主题变化。
+- `McDataTable` 放在 `McForm` 中时，`form.reset()` 不再把每页条数改成 1，也不再清空行勾选。
+- `McDialog` / `McDrawer` 通过 `v-model` 打开后关闭，焦点回到打开前聚焦的元素。
+- 表单 `reset()` 后的第一次真实输入仍会触发校验。
+- `McAppbar` / `McVirtualScroll` 的 `rem`、`vh` 等非 px 高度按实际渲染高度测量，不再被 `parseFloat` 当作 px。
+- `McButtonTabs` 的值为 `0` 时不再错选第一个可用项。
+- `McButton` 没有 `tip` 时只渲染原生 `<button>`，不再包 Tooltip / Overlay；`class`、`style` 和 `data-*` 落在按钮上（`McButtonTabs`、`McConfirm` 内部改为显式包裹元素，视觉不变）。
+- `McAutocomplete` 清空输入框后失焦会清除已选值，不再把旧值恢复回来。
+- `McList` 未设置 `mode` 时不再使用漫游 tabindex、不再在点击时发出 `update:modelValue`、不再播放音效；`interactive: false` 的项不可点击、不可聚焦；4px 内边距写入组件样式，不再依赖未引入的 `utilities.css`。
+- `McNumberInput` 无法解析的文本失焦后保留并显示无效提示，不再静默变成 `null`；新增 PageUp / PageDown，步进对齐 `step` 网格。
+- `McSlider` 只读时原生 range 不能拖动或用键盘改值；`McSelect` 展开后按 Tab 或失焦会关闭列表。
+- `McSnackbar` 只在客户端挂载后计时，SSR 不再留下 `setTimeout`；悬停或聚焦时暂停计时；live region 常驻 DOM。
+- `McSkinViewer` 的 `skin` 地址在写入样式前转义；自动旋转尊重 `prefers-reduced-motion`，且不再每帧修改响应式状态。
+- Overlay 关闭后回收 z-index，长时间打开关闭不再一路递增；焦点陷阱跳过 `hidden`、`display: none`、`visibility: hidden` 和 `inert` 中的元素。
+- 可访问性：`McCheckbox` 半选绑定原生 `indeterminate`；`McTooltip` 的 `aria-describedby` 挂到真正获焦的控件上，指针移到提示内容上不会立刻隐藏；`McDialog` 使用 `title` 插槽时也有 `aria-labelledby`；字段错误消息只用 `role="alert"`，不再同时带 `aria-live="polite"`；`McDataTable` 行勾选框按行内容命名（新增 `selectRow` 文案）；`McChip` 删除按钮使用 `remove` 文案。
+
+### Tests
+
+- 新增 Chromium 下的组件画廊 axe 检查，启用 `color-contrast`；仍未修复的对比度与可访问性问题在测试里逐条列出原因，新增违规或已修复未清理都会失败。
+
 ## [2.0.1] - 2026-09-15
 
 ### Changed
@@ -74,6 +117,7 @@ All notable changes to this project are documented in this file. The format foll
 - Legacy CSS, unused fonts and images, and the accidental `useTooltipFlip` subpath.
 - `McPanel` `bordered` and `elevated` props; the Ore UI frame and section dividers are now its default layout appearance.
 
-[Unreleased]: https://github.com/ShenYuanOR/mcui-oreui/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/ShenYuanOR/mcui-oreui/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/ShenYuanOR/mcui-oreui/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/ShenYuanOR/mcui-oreui/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/ShenYuanOR/mcui-oreui/compare/v1.2.2...v2.0.0

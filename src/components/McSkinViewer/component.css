@@ -118,3 +118,9 @@
   backface-visibility: hidden;
   transform-origin: 0 0 0;
 }
+@media (prefers-reduced-motion: reduce) {
+  .mc-skin-float,
+  .mc-skin-swing {
+    animation: none !important;
+  }
+}

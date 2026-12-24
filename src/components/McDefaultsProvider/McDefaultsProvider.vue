@@ -1,14 +1,7 @@
 <script lang="ts">
 import '../../styles/component-core.css'
-import { defineComponent, h, provide, watch, type PropType, type VNode } from 'vue'
-import {
-  applyMcDefaults,
-  createMcDefaults,
-  hasConfiguredDefaults,
-  mcDefaultsKey,
-  useMcDefaults,
-  type McDefaultsInstance,
-} from '../../framework/defaults'
+import { defineComponent, h, provide, watch, type PropType } from 'vue'
+import { createMcDefaults, mcDefaultsKey, useMcDefaults, type McDefaultsInstance } from '../../framework/defaults'
 import type { McDefaultsOptions } from '../../framework/types'
 
 export default defineComponent({
@@ -20,19 +13,16 @@ export default defineComponent({
   setup(props, { slots }) {
     const parent = useMcDefaults() as McDefaultsInstance
     const local = createMcDefaults(props.defaults, parent)
+    // Descendants read Defaults through inject(); replacing options notifies their prop default watchers.
     watch(
       () => props.defaults,
       (value) => {
-        local.options = value
+        local.options = { ...value }
       },
       { deep: true },
     )
     provide(mcDefaultsKey, local)
-    return () => {
-      const attrs = { class: 'mc-defaults-provider' }
-      if (!hasConfiguredDefaults(local)) return h(props.tag, attrs, slots)
-      return h(props.tag, attrs, applyMcDefaults(slots.default?.() ?? [], local) as VNode[])
-    }
+    return () => h(props.tag, { class: 'mc-defaults-provider' }, slots)
   },
 })
 </script>

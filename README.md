@@ -49,7 +49,7 @@ app.mount('#app')
 
 `McButton` 按住时会像 Ore UI 原生按钮一样向下压入 4px并收起底部厚度，松开后立即恢复；交互期间外层占位不变，不会带动相邻布局跳动。传入 `loading` 时会显示圆形旋转加载图标并禁用按钮。
 
-`createMcUI()` 会引用全部公共组件，因此安装全量插件时会自动携带完整组件 CSS。2.0 不再提供旧 `McUIVue` 默认导出，也不再默认加载全局 reset、Utilities、字体、图标或声音。
+`createMcUI()` 会引用全部公共组件，因此安装全量插件时会自动携带完整组件 CSS。只需要服务（Theme、Locale、Icons、Pop 等）时改用 `mcui-oreui/core` 的 `createMcUI({ components })`：它只注册传入的组件，未用到的组件不会进入产物。组件只按 PascalCase 注册一次，模板里的 `<mc-button>` 由 Vue 自动解析。2.0 不再提供旧 `McUIVue` 默认导出，也不再默认加载全局 reset、Utilities、字体、图标或声音。
 
 ## 按需使用
 
@@ -73,14 +73,16 @@ const theme = useMcTheme()
 - `styles/tokens.css`：主题变量；组件必要样式已通过内部 `component-core.css` 自动依赖它。
 - `styles/components.css`：确定性生成的全量组件样式聚合入口，适合非 JS 场景或显式预加载；不包含 Utilities。
 - `styles/utilities.css`：Vuetify 4.1.6 对等工具类，始终显式可选，不会被组件入口或 `components.css` 自动加载。
-- `styles/fonts.css`：可选的 Minecraft Ten / Seven / Five 字体声明；默认包不会自动加载字体。
+- `styles/fonts.css`：可选的 Minecraft Ten / Seven / Five 字体声明，只指向本机已安装的字体（`local()`）。npm 包不附带字体文件，原因见下。
 - `styles/base.css`：只为显式添加的 `.mc-page` 页面环境提供 opt-in 样式，不承担组件视觉或 1.x 兼容层。
 
-需要完整视觉时，在应用入口额外导入字体：
+需要完整视觉时，在应用入口额外导入字体声明：
 
 ```ts
 import 'mcui-oreui/styles/fonts.css'
 ```
+
+字体文件需要自备。此前附带的 Minecraft Ten / Seven / Five OTF 在字体元数据里写明 `(c) 2015-2020 Mojang AB. All rights reserved.`，不能随本包以 MIT 许可再分发，因此已移出包和仓库。拥有授权文件时，自行托管并用同名 `font-family` 声明 `@font-face` 即可，详见[配置选项](./docs/guide/configuration.md)。
 
 需要 `d-flex`、`ma-4` 等工具类时再单独导入：
 

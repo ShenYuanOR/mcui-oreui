@@ -1,6 +1,6 @@
 {
   "name": "mcui-oreui",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Minecraft 基岩版 Ore UI 设计语言的 Vue 3 组件库（第三方复刻，移植自 Spectrollay-OreUI）",
   "keywords": [
     "minecraft",
@@ -34,7 +34,6 @@
     "dist/**/*.js",
     "dist/**/*.d.ts",
     "dist/**/*.css",
-    "dist/**/*.otf",
     "dist/package.json",
     "dist/web-types.json",
     "web-types.json"
@@ -47,6 +46,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
     },
     "./styles/base.css": "./dist/styles/base.css",
     "./styles/tokens.css": "./dist/styles/tokens.css",
@@ -391,11 +394,12 @@
     }
   },
   "scripts": {
-    "generate": "npm run generate:components && npm run generate:icons && npm run generate:utilities",
+    "generate": "npm run generate:components && npm run generate:icons && npm run generate:theme && npm run generate:utilities",
     "generate:components": "node scripts/generate-components.mjs",
     "generate:icons": "node scripts/generate-icons.mjs",
+    "generate:theme": "node scripts/generate-theme.mjs",
     "generate:utilities": "node scripts/generate-utilities.mjs",
-    "check:generated": "node scripts/generate-components.mjs --check && node scripts/generate-icons.mjs --check && node scripts/generate-utilities.mjs --check",
+    "check:generated": "node scripts/generate-components.mjs --check && node scripts/generate-icons.mjs --check && node scripts/generate-theme.mjs --check && node scripts/generate-utilities.mjs --check",
     "check:docs-examples": "node scripts/check-doc-examples.mjs",
     "build": "npm run check:generated && vue-tsc -p tsconfig.build.json && vite build && node scripts/write-dist-package.mjs && node scripts/check-built-styles.mjs",
     "typecheck": "vue-tsc -p tsconfig.build.json",

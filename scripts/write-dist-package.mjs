@@ -54,11 +54,9 @@ for (const componentName of componentNames) {
   const componentDeclaration = await readFile(resolve(distDir, 'components', componentName, 'index.d.ts'), 'utf8')
   await writeFile(
     resolve(distDir, 'components', `${componentName}.d.ts`),
-    componentDeclaration.replaceAll(`./${componentName}.vue`, `./${componentName}/${componentName}.vue`),
+    componentDeclaration
+      .replaceAll(`./${componentName}.vue`, `./${componentName}/${componentName}.vue`)
+      .replaceAll(`'./${componentName}'`, `'./${componentName}/${componentName}'`),
     'utf8',
   )
-}
-await mkdir(resolve(distDir, 'assets/fonts'), { recursive: true })
-for (const file of ['Minecraft-Five-Bold.otf', 'Minecraft-Five.otf', 'Minecraft-Seven.otf', 'Minecraft-Ten.otf']) {
-  await copyFile(resolve(rootDir, 'src/assets/fonts', file), resolve(distDir, 'assets/fonts', file))
 }

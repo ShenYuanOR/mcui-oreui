@@ -9,7 +9,6 @@ import { createMcPop, mcPopKey, type McPopInstance } from './pop'
 import { createMcSounds, mcSoundsKey, type McSoundInstance } from './sounds'
 import { createMcTheme, mcThemeKey } from './theme'
 import type { McThemeInstance, McUIOptions } from './types'
-import { setActiveMcIcons } from '../utils/iconRegistry'
 
 export type McComponentRegistry = Record<string, Component>
 
@@ -27,7 +26,11 @@ export interface McUIServices {
 
 export type McUIPlugin = Plugin & { readonly services: Readonly<McUIServices> }
 
-export function createMcUIPlugin(options: McUIOptions, components: McComponentRegistry): McUIPlugin {
+/**
+ * Create the services-only plugin core. Only the given components are registered, under their PascalCase names;
+ * Vue resolves `<mc-button>` in templates to `McButton` itself, so no kebab-case alias is registered.
+ */
+export function createMcUIPlugin(options: McUIOptions = {}, components: McComponentRegistry = {}): McUIPlugin {
   const theme = createMcTheme(options.theme)
   const defaults = createMcDefaults(options.defaults)
   const locale = createMcLocale(options.locale)
@@ -58,10 +61,8 @@ export function createMcUIPlugin(options: McUIOptions, components: McComponentRe
       app.provide(mcDisplayKey, display)
       app.provide(mcOverlayKey, overlay)
       app.provide(mcPopKey, pop)
-      setActiveMcIcons(icons)
       for (const [name, component] of Object.entries(components)) {
         app.component(name, component)
-        app.component(name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(), component)
       }
       app.onUnmount(() => {
         pop.dispose()
@@ -69,7 +70,6 @@ export function createMcUIPlugin(options: McUIOptions, components: McComponentRe
         overlay.dispose()
         display.dispose()
         sounds.dispose()
-        setActiveMcIcons(undefined)
       })
     },
   }

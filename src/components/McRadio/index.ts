@@ -1,2 +1,2 @@
-export { default } from './McRadio.vue'
+export { default } from './McRadio'
 export * from './McRadio.vue'

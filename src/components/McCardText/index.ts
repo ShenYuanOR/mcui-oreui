@@ -1,2 +1,2 @@
-export { default } from './McCardText.vue'
+export { default } from './McCardText'
 export * from './McCardText.vue'

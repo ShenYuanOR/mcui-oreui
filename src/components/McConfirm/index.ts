@@ -1,2 +1,2 @@
-export { default } from './McConfirm.vue'
+export { default } from './McConfirm'
 export * from './McConfirm.vue'
