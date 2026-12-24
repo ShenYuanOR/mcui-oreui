@@ -420,7 +420,7 @@
     "prepublishOnly": "npm run build"
   },
   "engines": {
-    "node": ">=20 <23"
+    "node": ">=20"
   },
   "packageManager": "npm@10.8.2",
   "publishConfig": {

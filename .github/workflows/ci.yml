@@ -25,6 +25,9 @@ jobs:
           cache: npm
           registry-url: 'https://registry.npmjs.org'
 
+      - name: Private-file tracking guard
+        run: node scripts/check-private-files.mjs
+
       - name: Install dependencies
         run: npm ci
 
