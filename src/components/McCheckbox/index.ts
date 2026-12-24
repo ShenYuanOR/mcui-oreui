@@ -1,2 +1,2 @@
-export { default } from './McCheckbox.vue'
+export { default } from './McCheckbox'
 export * from './McCheckbox.vue'

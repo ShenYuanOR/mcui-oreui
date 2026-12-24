@@ -1,2 +1,2 @@
-export { default } from './McTextField.vue'
+export { default } from './McTextField'
 export * from './McTextField.vue'

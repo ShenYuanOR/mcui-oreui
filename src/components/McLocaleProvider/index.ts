@@ -1,2 +1,2 @@
-export { default } from './McLocaleProvider.vue'
+export { default } from './McLocaleProvider'
 export * from './McLocaleProvider.vue'

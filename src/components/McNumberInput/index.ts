@@ -1,2 +1,2 @@
-export { default } from './McNumberInput.vue'
+export { default } from './McNumberInput'
 export * from './McNumberInput.vue'

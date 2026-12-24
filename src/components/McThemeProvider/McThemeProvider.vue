@@ -32,8 +32,9 @@ const theme = createMcTheme(
 )
 provide(mcThemeKey, theme)
 
+// parent.current is part of the source so the scoped theme follows later parent theme switches.
 watch(
-  () => [props.name, props.theme] as const,
+  () => [props.name, props.theme, parent.current.value] as const,
   ([name, value], previous) => {
     const localName = resolveName(name)
     const previousName = previous ? resolveName(previous[0]) : theme.name.value

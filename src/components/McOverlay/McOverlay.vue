@@ -71,6 +71,18 @@ let scrollTargets: EventTarget[] = []
 let mounted = false
 let openGeneration = 0
 let restoreFocus = true
+let previousFocus: HTMLElement | null = null
+
+function capturePreviousFocus() {
+  if (typeof document === 'undefined') return
+  const active = document.activeElement
+  previousFocus = active instanceof HTMLElement && active !== document.body ? active : null
+}
+function focusReturnTarget(): HTMLElement | null {
+  // v-model opens have no activator; fall back to whatever held focus before opening.
+  if (previousFocus?.isConnected && !content.value?.contains(previousFocus)) return previousFocus
+  return activator.value
+}
 
 function getScrollParents(element: HTMLElement | null): EventTarget[] {
   if (typeof window === 'undefined') return []
@@ -209,7 +221,8 @@ function deactivateOpen(options: { restore?: boolean } = {}) {
     if (props.scrollStrategy === 'block') overlay.unlockScroll()
     if (typeof document !== 'undefined') document.removeEventListener('keydown', onKeydown)
     removePositionListeners()
-    if (shouldRestore && props.focusStrategy !== 'none') activator.value?.focus({ preventScroll: true })
+    if (shouldRestore && props.focusStrategy !== 'none') focusReturnTarget()?.focus({ preventScroll: true })
+    previousFocus = null
   } else if (typeof document !== 'undefined') {
     document.removeEventListener('keydown', onKeydown)
     removePositionListeners()
@@ -220,6 +233,7 @@ watch(
   () => props.modelValue,
   async (open) => {
     if (open) {
+      capturePreviousFocus()
       const generation = ++openGeneration
       const entry = overlay.register(close)
       entryId.value = entry.id

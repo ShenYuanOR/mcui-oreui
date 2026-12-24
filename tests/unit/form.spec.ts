@@ -1,7 +1,8 @@
 import { defineComponent, nextTick, ref } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import McCheckbox from '../../src/components/McCheckbox'
+import McDataTable from '../../src/components/McDataTable'
 import McForm from '../../src/components/McForm'
 import McFormField from '../../src/components/McFormField'
 import McRadio from '../../src/components/McRadio'
@@ -118,5 +119,51 @@ describe('McForm', () => {
     await nextTick()
     expect(wrapper.text()).toContain('仅支持')
     expect((await (form.vm as unknown as { validate: () => Promise<{ valid: boolean }> }).validate()).valid).toBe(false)
+  })
+
+  it('still validates the first real input after resetting an unchanged field', async () => {
+    const Host = defineComponent({
+      components: { McForm, McTextField },
+      setup() {
+        return { value: ref(''), rules: [(input: string) => input.length > 2 || 'Too short'] }
+      },
+      template: '<mc-form ref="form"><mc-text-field v-model="value" :rules="rules" label="Name" /></mc-form>',
+    })
+    const wrapper = mount(Host)
+    const form = wrapper.getComponent(McForm)
+    ;(form.vm as unknown as { reset: () => void }).reset()
+    await flushPromises()
+    await wrapper.find('input').setValue('x')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Too short')
+  })
+
+  it('keeps McDataTable page size and selection when the surrounding form resets', async () => {
+    const tableItems = Array.from({ length: 30 }, (_, index) => ({ id: index + 1, name: `Row ${index + 1}` }))
+    const Host = defineComponent({
+      components: { McForm, McDataTable, McTextField },
+      setup() {
+        return {
+          name: ref('Steve'),
+          selected: ref<unknown[]>([1, 2]),
+          options: ref({ page: 1, itemsPerPage: 25, sortBy: [], search: '' }),
+          headers: [{ title: 'Name', key: 'name' }],
+          items: tableItems,
+        }
+      },
+      template: `<mc-form ref="form"><mc-text-field v-model="name" label="Name" /><mc-data-table v-model="selected" v-model:options="options" :headers="headers" :items="items" show-select /></mc-form>`,
+    })
+    const wrapper = mount(Host)
+    await flushPromises()
+    const form = wrapper.getComponent(McForm)
+    await wrapper.find('input').setValue('Alex')
+    ;(form.vm as unknown as { reset: () => void }).reset()
+    await flushPromises()
+    const vm = wrapper.vm as unknown as { name: string; selected: unknown[]; options: { itemsPerPage: number } }
+    expect(vm.name).toBe('')
+    expect(vm.options.itemsPerPage).toBe(25)
+    expect(vm.selected).toEqual([1, 2])
+    expect(wrapper.findAll('.mc-data-table__row')).toHaveLength(25)
+    expect(wrapper.getComponent(McDataTable).emitted('update:modelValue')).toBeUndefined()
   })
 })

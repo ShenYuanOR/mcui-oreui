@@ -1,2 +1,2 @@
-export { default } from './McPopHost.vue'
+export { default } from './McPopHost'
 export * from './McPopHost.vue'

@@ -1,2 +1,2 @@
-export { default } from './McSkinViewer.vue'
+export { default } from './McSkinViewer'
 export * from './McSkinViewer.vue'

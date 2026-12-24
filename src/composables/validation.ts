@@ -1,4 +1,15 @@
-import { computed, inject, onBeforeUnmount, onMounted, ref, toValue, useId, watch, type MaybeRefOrGetter } from 'vue'
+import {
+  computed,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  toValue,
+  useId,
+  watch,
+  type MaybeRefOrGetter,
+} from 'vue'
 import { mcFormKey, type McRule } from '../framework/form'
 import { useMcLocale } from '../framework/locale'
 import type { McValidateOn } from '../framework/types'
@@ -26,6 +37,7 @@ export function useMcValidation<T>(options: McValidationOptions<T>) {
   const dirty = ref(false)
   let validationRun = 0
   let skipValueWatch = false
+  let resetGeneration = 0
   const snapshotInitial = (): T =>
     options.initialValue !== undefined
       ? structuredCloneValue(options.initialValue)
@@ -77,9 +89,15 @@ export function useMcValidation<T>(options: McValidationOptions<T>) {
   }
 
   function reset() {
+    // Only the value change caused by this reset is skipped. If the value was already the initial one
+    // (no watcher run) the flag must not survive, or the first real input after reset is never validated.
     skipValueWatch = true
+    const resetRun = ++resetGeneration
     options.emitReset(structuredCloneValue(initialValue))
     resetValidation()
+    void nextTick(() => {
+      if (resetRun === resetGeneration) skipValueWatch = false
+    })
   }
   function resetValidation() {
     validationRun += 1

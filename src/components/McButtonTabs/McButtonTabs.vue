@@ -31,7 +31,12 @@ const emit = defineEmits<{
   (e: 'change', v: McTabValue): void
 }>()
 
-const activeValue = computed(() => props.modelValue || props.items.find((item) => !item.disabled)?.value || '')
+// 0 is a valid tab value; only an empty/missing model falls back to the first enabled item.
+const activeValue = computed<McTabValue>(() =>
+  props.modelValue !== '' && props.modelValue !== undefined && props.modelValue !== null
+    ? props.modelValue
+    : (props.items.find((item) => !item.disabled)?.value ?? ''),
+)
 
 function select(item: McButtonTabItem) {
   if (item.disabled || item.value === activeValue.value) return

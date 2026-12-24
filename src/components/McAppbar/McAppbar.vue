@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import '../../styles/component-core.css'
 import './style.css'
-import { computed, onBeforeUnmount } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useMcLayout } from '../../framework/layout'
+import { toCssSize, useResolvedPixelSize } from '../../utils/size'
 const props = withDefaults(
   defineProps<{
     title?: string
@@ -13,9 +14,9 @@ const props = withDefaults(
   }>(),
   { height: 40, position: 'top', fixed: true, order: 0 },
 )
-const numericHeight = computed(() =>
-  typeof props.height === 'number' ? props.height : Number.parseFloat(props.height) || 0,
-)
+const root = ref<HTMLElement | null>(null)
+// "3rem" / "8vh" are measured from the rendered header instead of being read as 3px / 8px.
+const numericHeight = useResolvedPixelSize(() => props.height, root)
 const layout = useMcLayout()
 const unregister = layout?.register({
   position: () => props.position,
@@ -28,9 +29,10 @@ onBeforeUnmount(() => unregister?.())
 
 <template>
   <header
+    ref="root"
     class="mc-appbar"
     :class="[`mc-appbar--${position}`, { 'mc-appbar--fixed': fixed }]"
-    :style="{ height: typeof height === 'number' ? `${height}px` : height, order }"
+    :style="{ height: toCssSize(height), order }"
   >
     <div class="mc-appbar__left">
       <span v-if="title" class="mc-appbar__title">{{ title }}</span
