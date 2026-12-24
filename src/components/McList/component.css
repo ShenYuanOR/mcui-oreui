@@ -12,6 +12,7 @@
 .mc-list.mc-list {
   list-style: none;
   margin: 0;
+  padding: calc(var(--mc-spacer, 4px) * 1);
 }
 .mc-list__item {
   align-items: center;
