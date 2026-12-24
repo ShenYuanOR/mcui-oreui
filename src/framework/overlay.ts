@@ -127,16 +127,20 @@ export const mcOverlayKey: InjectionKey<McOverlayInstance> = Symbol.for('mcui:ov
 
 interface DocumentOverlayCoordinator {
   locks: number
-  nextZIndex: number
+  /** z-index currently held by each open overlay in this document, across every McUI app. */
+  zIndices: Map<symbol, number>
   previousOverflow: string
 }
+
+const BASE_Z_INDEX = 2000
+const Z_INDEX_STEP = 10
 
 const documentCoordinators = new WeakMap<Document, DocumentOverlayCoordinator>()
 
 function getDocumentCoordinator(documentValue: Document): DocumentOverlayCoordinator {
   let coordinator = documentCoordinators.get(documentValue)
   if (!coordinator) {
-    coordinator = { locks: 0, nextZIndex: 2000, previousOverflow: '' }
+    coordinator = { locks: 0, zIndices: new Map(), previousOverflow: '' }
     documentCoordinators.set(documentValue, coordinator)
   }
   return coordinator
@@ -146,12 +150,19 @@ export function createMcOverlay(): McOverlayInstance {
   const stack = reactive<McOverlayEntry[]>([])
   let localLocks = 0
   let browserConsumers = 0
-  let ssrZIndex = 2000
-  const nextDocumentZIndex = () => {
+  const nextLocalZIndex = () =>
+    stack.reduce((highest, entry) => Math.max(highest, entry.zIndex + Z_INDEX_STEP), BASE_Z_INDEX)
+  // Closed overlays release their z-index, so long-running pages do not climb forever.
+  const claimDocumentZIndex = (id: symbol) => {
     const coordinator = getDocumentCoordinator(document)
-    const zIndex = coordinator.nextZIndex
-    coordinator.nextZIndex += 10
+    coordinator.zIndices.delete(id)
+    let zIndex = BASE_Z_INDEX
+    for (const value of coordinator.zIndices.values()) zIndex = Math.max(zIndex, value + Z_INDEX_STEP)
+    coordinator.zIndices.set(id, zIndex)
     return zIndex
+  }
+  const releaseDocumentZIndex = (id: symbol) => {
+    if (typeof document !== 'undefined') getDocumentCoordinator(document).zIndices.delete(id)
   }
   const unlockDocument = () => {
     if (typeof document === 'undefined' || localLocks === 0) return
@@ -163,15 +174,17 @@ export function createMcOverlay(): McOverlayInstance {
   return {
     stack,
     register(close) {
-      const zIndex = typeof document === 'undefined' || browserConsumers === 0 ? ssrZIndex : nextDocumentZIndex()
-      if (typeof document === 'undefined' || browserConsumers === 0) ssrZIndex += 10
-      const entry = { id: Symbol('mc-overlay'), zIndex, close }
+      const id = Symbol('mc-overlay')
+      const zIndex =
+        typeof document === 'undefined' || browserConsumers === 0 ? nextLocalZIndex() : claimDocumentZIndex(id)
+      const entry = { id, zIndex, close }
       stack.push(entry)
       return entry
     },
     unregister(id) {
       const index = stack.findIndex((entry) => entry.id === id)
       if (index >= 0) stack.splice(index, 1)
+      releaseDocumentZIndex(id)
     },
     isTop(id) {
       return stack.at(-1)?.id === id
@@ -193,13 +206,14 @@ export function createMcOverlay(): McOverlayInstance {
     mount() {
       browserConsumers += 1
       if (browserConsumers !== 1 || typeof document === 'undefined') return
-      for (const entry of stack) entry.zIndex = nextDocumentZIndex()
+      for (const entry of stack) entry.zIndex = claimDocumentZIndex(entry.id)
     },
     unmount() {
       browserConsumers = Math.max(0, browserConsumers - 1)
     },
     dispose() {
       while (localLocks > 0) unlockDocument()
+      for (const entry of stack) releaseDocumentZIndex(entry.id)
       stack.splice(0)
       browserConsumers = 0
     },

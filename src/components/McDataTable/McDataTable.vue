@@ -90,6 +90,15 @@ watch(
 
 const keyOf = (item: McDataTableItem) =>
   typeof props.itemKey === 'function' ? props.itemKey(item) : item[props.itemKey]
+/** Names a row for its selection checkbox from the first readable cell, not just the raw item key. */
+function rowLabel(item: McDataTableItem, index: number) {
+  for (const header of props.headers) {
+    const value = item[header.key]
+    if ((typeof value === 'string' && value.trim()) || typeof value === 'number') return String(value)
+  }
+  const key = keyOf(item)
+  return typeof key === 'string' || typeof key === 'number' ? String(key) : String(index + 1)
+}
 const normalizedSearch = computed(() => localOptions.value.search.trim().toLocaleLowerCase())
 const filtered = computed(() =>
   props.mode === 'server' || !normalizedSearch.value
@@ -311,7 +320,7 @@ watch(pageCount, (count) => {
             <McFormIsolation>
               <McCheckbox
                 :model-value="modelValue.some((value) => Object.is(value, keyOf(item)))"
-                :aria-label="String(keyOf(item))"
+                :aria-label="locale.t('selectRow', { row: rowLabel(item, index) })"
                 @update:model-value="(selected) => toggle(item, selected)"
               />
             </McFormIsolation>

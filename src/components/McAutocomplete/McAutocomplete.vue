@@ -52,6 +52,8 @@ const { rootAttrs, controlAttrs } = useMcRoutedAttrs()
 const locale = useMcLocale()
 const generatedId = useId()
 const query = ref('')
+// True once the user has typed since the last selection, so a blur only clears text the user emptied.
+let edited = false
 const open = ref(false)
 const activeIndex = ref(-1)
 const items = computed(() => props.options.map(normalizeSelectOption))
@@ -83,6 +85,7 @@ function setOpen(value: boolean) {
   } else activeIndex.value = -1
 }
 function updateQuery(value: string) {
+  edited = true
   query.value = value
   emit('update:search', value)
   setOpen(true)
@@ -91,6 +94,7 @@ function updateQuery(value: string) {
 function select(index: number) {
   const item = filteredItems.value[index]
   if (!item || item.disabled) return
+  edited = false
   query.value = item.title
   emit('update:search', item.title)
   emit('update:modelValue', item.value)
@@ -99,8 +103,22 @@ function select(index: number) {
   setOpen(false)
 }
 function restoreSelectedTitle() {
+  edited = false
   query.value = selected.value?.title ?? ''
   emit('update:search', query.value)
+}
+function clearSelection() {
+  edited = false
+  query.value = ''
+  emit('update:search', '')
+  if (props.modelValue === null) return
+  emit('update:modelValue', null)
+  emit('change', null)
+}
+/** An emptied input means "no value"; anything else falls back to the current selection's title. */
+function settleQuery() {
+  if (edited && !props.readonly && !props.disabled && query.value.trim() === '') clearSelection()
+  else restoreSelectedTitle()
 }
 function onKeydown(event: KeyboardEvent) {
   if (props.disabled || props.readonly) return
@@ -135,7 +153,7 @@ function onBlur(event: FocusEvent) {
     if (list?.contains(next)) return
   }
   setOpen(false)
-  restoreSelectedTitle()
+  settleQuery()
   validation.onBlur()
 }
 watch(

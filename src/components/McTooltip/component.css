@@ -56,6 +56,7 @@
 }
 .mc-tooltip__content {
   opacity: 1;
+  pointer-events: auto;
   position: static;
   transform: none;
   visibility: visible;

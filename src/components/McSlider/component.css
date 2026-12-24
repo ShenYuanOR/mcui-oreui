@@ -178,6 +178,7 @@
 }
 .mc-slider--readonly .mc-slider__input {
   cursor: default;
+  touch-action: none;
 }
 .mc-slider--disabled .mc-slider__track,
 .mc-slider--disabled .mc-slider__fill {

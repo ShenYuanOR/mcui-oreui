@@ -50,7 +50,7 @@ function select(item: McButtonTabItem) {
     <div class="mc-button-tabs__header">
       <span v-if="title" class="mc-button-tabs__title">{{ title }}</span>
       <div class="mc-button-tabs__nav">
-        <mc-button
+        <span
           v-for="item in items"
           :key="String(item.value)"
           class="mc-button-tabs__tab"
@@ -59,12 +59,11 @@ function select(item: McButtonTabItem) {
             'mc-button-tabs__tab--custom': !!item.color,
           }"
           :style="item.color ? { '--mc-tab-custom-bg': item.color } : {}"
-          :disabled="item.disabled"
-          :color="item.color"
-          @click="select(item)"
         >
-          <span class="mc-button-tabs__label">{{ item.label }}</span>
-        </mc-button>
+          <mc-button :disabled="item.disabled" :color="item.color" @click="select(item)">
+            <span class="mc-button-tabs__label">{{ item.label }}</span>
+          </mc-button>
+        </span>
       </div>
     </div>
     <div class="mc-button-tabs__panel">

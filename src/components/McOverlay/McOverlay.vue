@@ -64,7 +64,7 @@ const teleportDisabled = computed(() => props.teleport === false || !teleportRea
 const teleportTarget = computed(() => (props.teleport === false ? 'body' : props.teleport))
 const connected = computed(() => props.locationStrategy === 'connected')
 const focusableSelector =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+  'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 let resizeObserver: ResizeObserver | undefined
 let frame = 0
 let scrollTargets: EventTarget[] = []
@@ -115,10 +115,29 @@ function schedulePosition() {
   window.cancelAnimationFrame(frame)
   frame = window.requestAnimationFrame(updatePosition)
 }
+function isFocusableCandidate(element: HTMLElement, root: HTMLElement) {
+  if (element.closest('[hidden],[inert],fieldset[disabled]')) return false
+  if (typeof element.checkVisibility === 'function') {
+    return element.checkVisibility({ visibilityProperty: true })
+  }
+  // Fallback for environments without checkVisibility(): skip display:none / visibility:hidden subtrees.
+  for (let node: HTMLElement | null = element; node && node !== root.parentElement; node = node.parentElement) {
+    const style = window.getComputedStyle(node)
+    if (style.display === 'none') return false
+    if (node === element && (style.visibility === 'hidden' || style.visibility === 'collapse')) return false
+  }
+  return true
+}
+function focusableElements(root: HTMLElement, selector = focusableSelector) {
+  return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((element) =>
+    isFocusableCandidate(element, root),
+  )
+}
 function focusInitial() {
-  if (props.focusStrategy !== 'trap') return
-  const first = content.value?.querySelector<HTMLElement>(`[autofocus],${focusableSelector}`)
-  ;(first ?? content.value)?.focus({ preventScroll: true })
+  if (props.focusStrategy !== 'trap' || !content.value) return
+  const candidates = focusableElements(content.value, `[autofocus],${focusableSelector}`)
+  const first = candidates.find((element) => element.hasAttribute('autofocus')) ?? candidates[0]
+  ;(first ?? content.value).focus({ preventScroll: true })
 }
 function close() {
   if (!props.persistent) emit('update:modelValue', false)
@@ -148,7 +167,7 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
   if (event.key !== 'Tab' || props.focusStrategy !== 'trap' || !content.value) return
-  const focusable = Array.from(content.value.querySelectorAll<HTMLElement>(focusableSelector))
+  const focusable = focusableElements(content.value)
   if (!focusable.length) {
     event.preventDefault()
     content.value.focus()

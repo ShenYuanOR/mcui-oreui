@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import '../../styles/component-core.css'
 import './style.css'
-import { computed } from 'vue'
+import { computed, h, useAttrs, type FunctionalComponent } from 'vue'
 import { useSound } from '../../composables/useSound'
-import { useMcRoutedAttrs } from '../../utils/attrs'
 import McIcon from '../McIcon'
 import McTooltip from '../McTooltip'
 
@@ -27,7 +26,12 @@ const props = withDefaults(
   { variant: 'normal', size: 'middle', disabled: false, loading: false, type: 'button' },
 )
 const emit = defineEmits<{ (event: 'click', value: MouseEvent): void }>()
-const { rootAttrs, controlAttrs } = useMcRoutedAttrs()
+const attrs = useAttrs()
+// Only wrap in a Tooltip (and its Overlay) when there is a tip, so class/style always reach the real <button>.
+// Returning the single <button> vnode (not a fragment) keeps `$el` pointing at the button.
+const TipWrapper: FunctionalComponent<{ tip?: string }> = (wrapperProps, { slots }) =>
+  wrapperProps.tip ? h(McTooltip, { content: wrapperProps.tip }, slots) : slots.default?.()[0]
+TipWrapper.props = ['tip']
 const variant = computed(() => props.variant)
 const size = computed(() => props.size)
 const isDisabled = computed(() => props.disabled)
@@ -41,9 +45,9 @@ function click(event: MouseEvent) {
 </script>
 
 <template>
-  <mc-tooltip v-bind="rootAttrs" :content="tip" :disabled="!tip">
+  <tip-wrapper :tip="tip">
     <button
-      v-bind="controlAttrs"
+      v-bind="attrs"
       class="mc-button"
       :class="[
         `mc-button--${variant}`,
@@ -62,5 +66,5 @@ function click(event: MouseEvent) {
         <slot />
       </span>
     </button>
-  </mc-tooltip>
+  </tip-wrapper>
 </template>
