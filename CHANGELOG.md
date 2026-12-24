@@ -4,17 +4,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-## [2.0.1] - 2026-09-15
-
 ### Changed
 
-- 开发线基准从已发布的 `2.0.0` 推进到 `2.0.1`，供 `next` 预发布 `2.0.1-dev.<run>`。
-- README 与快速开始恢复文档站入口：<https://shenyuanor.github.io/mcui-oreui/>。
 - Defaults 改为组件在解析 Props 时从 `inject()` 合并：`McApp` / `McDefaultsProvider` 不再改写或克隆插槽 VNode，避免 SSR 水合失败；默认值可以穿透用户自己的页面组件。
-- `McList` / `McTabs` 的 DOM 引用改为非响应式数组，避免渲染期写 `ref` 触发无限更新；`McTextarea` 的模板 `ref` 不再与 FormField 插槽同名。
-- 私有运维文件（`AGENTS.md`、`CLAUDE.md`、`SESSION_STATE.md`、`.codex/`）不再被 Git 跟踪，CI 增加 `git ls-files` 守卫。
-- 发布改为先打包并检查 tarball，再用 `npm publish <tgz> --ignore-scripts` 发布；认证切换到 npm Trusted Publishing，不再依赖长期 `NODE_AUTH_TOKEN`。版本已存在且源码变化时发布 job 失败并阻止文档部署。
-- 关闭 JS sourcemap 输出，避免 npm 包引用未打包的 `.map` 文件；`engines.node` 放宽为 `>=20`。
 
 ### Fixed
 
@@ -25,6 +17,18 @@ All notable changes to this project are documented in this file. The format foll
 - 表单 `reset()` 后的第一次真实输入仍会触发校验。
 - `McAppbar` / `McVirtualScroll` 的 `rem`、`vh` 等非 px 高度按实际渲染高度测量，不再被 `parseFloat` 当作 px。
 - `McButtonTabs` 的值为 `0` 时不再错选第一个可用项。
+
+## [2.0.1] - 2026-09-15
+
+### Changed
+
+- 开发线基准从已发布的 `2.0.0` 推进到 `2.0.1`，供 `next` 预发布 `2.0.1-dev.<run>`。
+- README 与快速开始恢复文档站入口：<https://shenyuanor.github.io/mcui-oreui/>。
+- `McApp` / Defaults 注入在空配置时不再克隆整棵子树，且只改写 McUI 组件；避免文档站 SSR 水合崩溃后页面无响应。
+- `McList` / `McTabs` 的 DOM 引用改为非响应式数组，避免渲染期写 `ref` 触发无限更新；`McTextarea` 的模板 `ref` 不再与 FormField 插槽同名。
+- 私有运维文件（`AGENTS.md`、`CLAUDE.md`、`SESSION_STATE.md`、`.codex/`）不再被 Git 跟踪，CI 增加 `git ls-files` 守卫。
+- 发布改为先打包并检查 tarball，再用 `npm publish <tgz> --ignore-scripts` 发布；认证切换到 npm Trusted Publishing，不再依赖长期 `NODE_AUTH_TOKEN`。版本已存在且源码变化时发布 job 失败并阻止文档部署。
+- 关闭 JS sourcemap 输出，避免 npm 包引用未打包的 `.map` 文件；`engines.node` 放宽为 `>=20`。
 
 ## [2.0.0] - 2026-09-15
 
