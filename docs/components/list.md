@@ -21,13 +21,13 @@ const dynamicItems = [
 
 列表项作为 `McList` 的子节点声明：在 `<mc-list>` 内使用 `<mc-list-item>`，让结构更接近组件本身的层级关系。
 
-`McList` 根节点负责整体 surface 与统一 4px（内置 `pa-1` spacing）内边距，隔开列表内容和外部页面；`McListItem` 负责统一行高、内边距、边框、悬浮/按下/选中状态，所有行保持同一组视觉节奏，不会像独立卡片一样割裂。多选指示器与 Checkbox 共用 crispEdges 像素勾号，不依赖字体字符。
+`McList` 根节点负责整体 surface 与统一 4px 内边距（写在组件样式里，不依赖 `utilities.css`），隔开列表内容和外部页面；`McListItem` 负责统一行高、内边距、边框、悬浮/按下/选中状态，所有行保持同一组视觉节奏，不会像独立卡片一样割裂。多选指示器与 Checkbox 共用 crispEdges 像素勾号，不依赖字体字符。
 
-不设置 `mode` 时默认为无选中模式，列表项可正常点击触发事件，但不显示选中状态、无选中指示器。
+不设置 `mode` 时默认为无选中模式，列表项可点击触发 `change`，但不更新 `v-model`、不播放音效、不显示选中状态和选中指示器。每个可操作的列表项各自是一个 Tab 停靠点；选择模式才使用单一停靠点加方向键的漫游焦点。
 
 ## 基础用法
 
-不设置 `mode` 时，列表项可点击并触发 `change` 事件，但不会高亮选中项、不显示选中指示器。适用于导航菜单、命令入口等场景。
+不设置 `mode` 时，列表项可点击（或聚焦后按 Enter / 空格）触发 `change` 事件，但不会触发 `update:modelValue`、不会高亮选中项、不显示选中指示器。适用于导航菜单、命令入口等场景。
 
 <div class="mc-demo mc-demo--column">
   <mc-list @change="(v) => console.log('点击了', v)">
@@ -452,12 +452,12 @@ const dynamicItems = [
 
 ## 关闭点击响应样式
 
-每个列表项可设置 `:interactive="false"`，关闭该项的鼠标指针、悬浮、按下和焦点响应样式。该属性只影响视觉反馈，不会禁用点击、键盘选择或 `change` 事件；如需彻底禁用请使用 `disabled`。
+每个列表项可设置 `:interactive="false"`，把该项变为纯展示行：没有鼠标指针、悬浮、按下和焦点响应样式，不可聚焦，点击和键盘都不会触发 `change` 或选择。与 `disabled` 的区别是不显示禁用的半透明外观。
 
 <div class="mc-demo mc-demo--column">
   <mc-list @change="(v) => console.log('点击了', v)">
     <mc-list-item label="正常响应样式" value="normal" subtitle="悬浮和按下时有反馈" />
-    <mc-list-item label="不响应点击样式" value="quiet" subtitle="仍可点击，但没有悬浮/按下反馈" :interactive="false" />
+    <mc-list-item label="不响应点击样式" value="quiet" subtitle="纯展示，不响应点击" :interactive="false" />
     <mc-list-item label="已禁用" value="disabled" subtitle="不可点击" disabled />
   </mc-list>
 </div>
@@ -484,12 +484,7 @@ const dynamicItems = [
   <div class="mc-demo mc-demo--column">
     <mc-list @change="(v) => console.log('点击了', v)">
       <mc-list-item label="正常响应样式" value="normal" subtitle="悬浮和按下时有反馈" />
-      <mc-list-item
-        label="不响应点击样式"
-        value="quiet"
-        subtitle="仍可点击，但没有悬浮/按下反馈"
-        :interactive="false"
-      />
+      <mc-list-item label="不响应点击样式" value="quiet" subtitle="纯展示，不响应点击" :interactive="false" />
       <mc-list-item label="已禁用" value="disabled" subtitle="不可点击" disabled />
     </mc-list>
   </div>

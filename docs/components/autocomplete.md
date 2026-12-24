@@ -88,4 +88,4 @@ const options = [
 | `validateOn`    | `input \| blur \| submit \| lazy`              | `input`  | 覆盖字段的验证触发时机；位于 `McForm` 中时可继承表单设置。 |
 | `id`            | `string`                                       | 自动生成 | 原生输入框、列表框与字段辅助文本关联所用的 id。            |
 
-事件：`update:modelValue`、`change`、`update:search`；`option` 插槽获得 `{ option, selected }`。输入框失焦会关闭面板，但焦点仍在选项列表内时不会立刻关闭，避免点选被打断。
+事件：`update:modelValue`、`change`、`update:search`；`option` 插槽获得 `{ option, selected }`。输入框失焦会关闭面板，但焦点仍在选项列表内时不会立刻关闭，避免点选被打断。清空输入框后失焦会清除已选值（`update:modelValue` 与 `change` 发出 `null`），不会把旧值恢复回来；没有编辑过的输入失焦时保持原值。

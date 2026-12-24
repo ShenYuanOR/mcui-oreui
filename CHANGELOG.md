@@ -17,6 +17,19 @@ All notable changes to this project are documented in this file. The format foll
 - 表单 `reset()` 后的第一次真实输入仍会触发校验。
 - `McAppbar` / `McVirtualScroll` 的 `rem`、`vh` 等非 px 高度按实际渲染高度测量，不再被 `parseFloat` 当作 px。
 - `McButtonTabs` 的值为 `0` 时不再错选第一个可用项。
+- `McButton` 没有 `tip` 时只渲染原生 `<button>`，不再包 Tooltip / Overlay；`class`、`style` 和 `data-*` 落在按钮上（`McButtonTabs`、`McConfirm` 内部改为显式包裹元素，视觉不变）。
+- `McAutocomplete` 清空输入框后失焦会清除已选值，不再把旧值恢复回来。
+- `McList` 未设置 `mode` 时不再使用漫游 tabindex、不再在点击时发出 `update:modelValue`、不再播放音效；`interactive: false` 的项不可点击、不可聚焦；4px 内边距写入组件样式，不再依赖未引入的 `utilities.css`。
+- `McNumberInput` 无法解析的文本失焦后保留并显示无效提示，不再静默变成 `null`；新增 PageUp / PageDown，步进对齐 `step` 网格。
+- `McSlider` 只读时原生 range 不能拖动或用键盘改值；`McSelect` 展开后按 Tab 或失焦会关闭列表。
+- `McSnackbar` 只在客户端挂载后计时，SSR 不再留下 `setTimeout`；悬停或聚焦时暂停计时；live region 常驻 DOM。
+- `McSkinViewer` 的 `skin` 地址在写入样式前转义；自动旋转尊重 `prefers-reduced-motion`，且不再每帧修改响应式状态。
+- Overlay 关闭后回收 z-index，长时间打开关闭不再一路递增；焦点陷阱跳过 `hidden`、`display: none`、`visibility: hidden` 和 `inert` 中的元素。
+- 可访问性：`McCheckbox` 半选绑定原生 `indeterminate`；`McTooltip` 的 `aria-describedby` 挂到真正获焦的控件上，指针移到提示内容上不会立刻隐藏；`McDialog` 使用 `title` 插槽时也有 `aria-labelledby`；字段错误消息只用 `role="alert"`，不再同时带 `aria-live="polite"`；`McDataTable` 行勾选框按行内容命名（新增 `selectRow` 文案）；`McChip` 删除按钮使用 `remove` 文案。
+
+### Tests
+
+- 新增 Chromium 下的组件画廊 axe 检查，启用 `color-contrast`；仍未修复的对比度与可访问性问题在测试里逐条列出原因，新增违规或已修复未清理都会失败。
 
 ## [2.0.1] - 2026-09-15
 

@@ -70,4 +70,4 @@ function show(nextVariant: SnackbarVariant, nextMessage: string) {
 | `variant`    | `default \| success \| error \| warning \| info` | `default` | 设置消息语义和对应视觉状态。                              |
 | `teleport`   | `string \| false`                                | `body`    | Teleport 目标选择器；设为 `false` 时保留在当前 DOM 层级。 |
 
-消息使用默认插槽，操作使用 `action` 插槽。事件：`update:modelValue`、`close`。2.0 已删除 `message` Prop，语义状态统一使用 `variant`。
+消息使用默认插槽，操作使用 `action` 插槽。事件：`update:modelValue`、`close`。鼠标悬停或焦点在消息条内时暂停自动关闭计时，离开后按剩余时间继续；计时器只在客户端挂载后启动，SSR 不会留下定时器。外层 `role="status"` 的 live region 在关闭时也保留在 DOM 中，读屏软件能播报新出现的消息。2.0 已删除 `message` Prop，语义状态统一使用 `variant`。

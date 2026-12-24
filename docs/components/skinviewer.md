@@ -38,7 +38,7 @@ function onPick(event: Event) {
 # SkinViewer 皮肤展示
 
 把 **64×64 / 64×32（旧版）/ 128×128（HD）** 的 Minecraft 皮肤图折叠成一个可旋转的 3D 小人。
-纯 CSS 3D transforms 实现，无第三方依赖，支持自动旋转 / 拖拽 / 行走姿势 / 第二层。
+纯 CSS 3D transforms 实现，无第三方依赖，支持自动旋转 / 拖拽 / 行走姿势 / 第二层。系统开启“减少动态效果”（`prefers-reduced-motion: reduce`）时不自动旋转，也停用浮动和行走动画；`skin` 地址会先转义再写入样式。
 
 ## 基础用法
 
