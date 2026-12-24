@@ -2,9 +2,11 @@
  * Ore UI tokens adapted from Spectrollay-OreUI revision
  * 0bf8f46655878da872e4ddfa03db9ac663212438 (MIT).
  * Tokens stay scoped so importing the component layer never mutates the host.
+ * The palette, fonts and color-scheme block is generated from scripts/theme-tokens.json.
  */
 :where(.mc-theme, .mc-app, [data-mc-theme]) {
-  color-scheme: only light;
+  /* @generated theme-tokens:start (scripts/theme-tokens.json) */
+  color-scheme: var(--mc-color-scheme, only light);
 
   /* Palette */
   --mc-background: #48494a;
@@ -36,18 +38,24 @@
   --mc-text: #ffffff;
   --mc-text-muted: #d0d1d4;
   --mc-text-dimmest: #b1b2b5;
-  --mc-text-inverse: #1e1e1f;
+  --mc-text-inverse: #3c3c3c;
   --mc-disabled: #d0d1d4;
   --mc-disabled-shadow: #b1b2b5;
   --mc-disabled-border: #8c8d90;
   --mc-disabled-text: #48494a;
   --mc-focus: #ffffff;
   --mc-shadow: #000000;
-  --mc-scrim: rgba(0, 0, 0, 0.7);
+  --mc-scrim: rgba(0, 0, 0, 0.62);
   --mc-on-primary: #ffffff;
   --mc-on-secondary: #1e1e1f;
   --mc-on-warning: #1e1e1f;
   --mc-control-inactive: #8c8d90;
+
+  /* Typography is named here but loaded only through styles/fonts.css. */
+  --mc-font-title: 'Minecraft Ten', 'Arial Black', sans-serif;
+  --mc-font-ui: 'Minecraft Seven', 'Trebuchet MS', sans-serif;
+  --mc-font-body: 'Noto Sans', Arial, sans-serif;
+  /* @generated theme-tokens:end */
 
   /* Pixel geometry */
   --mc-pixel: 2px;
@@ -84,11 +92,6 @@
     inset -2px -2px rgba(255, 255, 255, 0.05);
   --mc-shadow-panel:
     inset 2px 2px rgba(255, 255, 255, 0.12), inset -2px -2px rgba(255, 255, 255, 0.08), 4px 4px rgba(0, 0, 0, 0.25);
-
-  /* Typography is named here but loaded only through styles/fonts.css. */
-  --mc-font-title: 'Minecraft Ten', 'Arial Black', sans-serif;
-  --mc-font-ui: 'Minecraft Seven', 'Trebuchet MS', sans-serif;
-  --mc-font-body: 'Noto Sans', Arial, sans-serif;
 
   --mc-motion-fast: 100ms;
   --mc-motion-normal: 160ms;

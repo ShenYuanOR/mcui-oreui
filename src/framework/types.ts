@@ -4,6 +4,11 @@ export type McThemeColorValue = string
 
 export interface McThemeDefinition {
   dark?: boolean
+  /**
+   * CSS `color-scheme` written on McApp, McThemeProvider and teleported layers.
+   * Defaults to `'only light'` (the Ore UI baseline); use e.g. `'dark'`, `'light dark'` or `'inherit'` for custom themes.
+   */
+  colorScheme?: string
   colors?: Record<string, McThemeColorValue>
   variables?: Record<string, string | number>
   fonts?: Partial<Record<'title' | 'ui' | 'body', string>>

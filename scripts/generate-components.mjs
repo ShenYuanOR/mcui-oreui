@@ -127,6 +127,12 @@ await emit(resolve(rootDir, 'web-types.json'), `${JSON.stringify(webTypes, null,
 
 const packageExports = {
   '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+  ...Object.fromEntries(
+    (publicEntries.root ?? []).map((name) => [
+      `./${name}`,
+      { types: `./dist/${name}.d.ts`, import: `./dist/${name}.js` },
+    ]),
+  ),
   ...Object.fromEntries(publicEntries.styles.map((style) => [`./styles/${style}`, `./dist/styles/${style}`])),
   ...Object.fromEntries(
     componentNames.map((name) => [

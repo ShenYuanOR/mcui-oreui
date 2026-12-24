@@ -58,6 +58,29 @@ createApp(App).use(mcui).mount('#app')
 
 后续各节展示的是同一个 `options` 对象中的独立字段。按需组合这些字段，不要为不同能力重复调用 `app.use(createMcUI(...))`。
 
+### 插件入口：全量注册与只装服务
+
+| 入口                                | 行为                                                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| `createMcUI` from `mcui-oreui`      | 全量注册：提供全部服务，并以 PascalCase 名称全局注册所有组件。                     |
+| `createMcUI` from `mcui-oreui/core` | 只装服务：提供全部服务，只注册 `components` 里列出的组件；不传则一个组件也不注册。 |
+
+两个入口接受同一组服务选项，`services` 也完全一致。只装服务时，打包器不会带入未使用的组件：
+
+```ts
+// src/plugins/mcui.ts
+import { createMcUI } from 'mcui-oreui/core'
+import McButton from 'mcui-oreui/components/McButton'
+import McDialog from 'mcui-oreui/components/McDialog'
+
+export const mcui = createMcUI({
+  components: { McButton, McDialog },
+  theme: { defaultTheme: 'ore' },
+})
+```
+
+组件只按 PascalCase 名称注册一次。模板里的 `<mc-button>` 由 Vue 自动解析到 `McButton`，不需要额外的 kebab-case 注册。`npm run check:size` 会分别检查只装服务、只装服务加 Button 和全量注册三种插件 fixture 的 gzip 体积预算。
+
 | 选项       | 用途                                        |
 | ---------- | ------------------------------------------- |
 | `theme`    | 主题名称、颜色、变量和字体                  |
@@ -91,6 +114,21 @@ const options: McUIOptions = {
 ```
 
 组件内可通过 `useMcTheme().setTheme(name)` 切换已注册主题。完整变量清单见 [Theme 与设计 Token](./design-tokens)。
+
+`colorScheme` 控制 `<mc-app>`、Theme Provider 和浮层上写入的 CSS `color-scheme`。不设置时保持 `'only light'`，与此前行为一致，防止浏览器自动反色 Ore UI 的深色调色板。自定义主题可以改成 `'dark'`、`'light dark'` 或 `'inherit'`：
+
+```ts
+const options: McUIOptions = {
+  theme: {
+    defaultTheme: 'night',
+    themes: {
+      night: { dark: true, colorScheme: 'dark', colors: { surface: '#1b1c1d' } },
+    },
+  },
+}
+```
+
+只引入 `tokens.css` 而不使用 `<mc-app>` 时，可以在宿主元素上设置 `--mc-color-scheme` 覆盖默认值。
 
 局部主题使用 Provider，不影响外部组件。`name` 变化会同步局部主题键：
 
@@ -221,6 +259,21 @@ const options: McUIOptions = {
 
 自定义结构化图标与 SVG path 的写法见 [Icon](../components/icon)。
 
+`registerMcIcons()`、`getMcIcon()` 和 `hasMcIcon()` 按下面的顺序选择注册表，不存在“最后安装的 App”这种全局指针：
+
+1. 传入第三个（`registerMcIcons`）或第二个（`getMcIcon` / `hasMcIcon`）参数时，使用该实例，例如 `mcui.services.icons`。
+2. 在组件 `setup` 内调用时，使用当前 App 的注册表。
+3. 其余情况使用进程级注册表。之后创建的每个插件实例都会读到它，所以在 `app.use()` 之前注册的图标不会丢失。
+
+SSR 时，进程级注册表由所有请求共享，只适合在模块顶层注册静态图标。按请求注册时，写入该请求自己的插件实例：
+
+```ts
+const mcui = createMcUI()
+mcui.services.icons.register('mc', requestIcons)
+// 等价写法
+registerMcIcons(requestIcons, 'mc', mcui.services.icons)
+```
+
 ## Sounds 音效
 
 2.0 默认关闭音效，核心入口也不会自动加载音频。启用内置音效时显式导入资源入口：
@@ -291,12 +344,24 @@ import McButton from 'mcui-oreui/components/McButton'
 ```ts
 import 'mcui-oreui/styles/components.css' // 预加载全部组件样式
 import 'mcui-oreui/styles/utilities.css' // d-flex、ma-4 等工具类
-import 'mcui-oreui/styles/fonts.css' // Minecraft Ten / Seven / Five
+import 'mcui-oreui/styles/fonts.css' // Minecraft Ten / Seven / Five 字体声明（字体文件需自备，见下文）
 import 'mcui-oreui/styles/base.css' // 仅作用于显式 .mc-page 页面环境
 import 'mcui-oreui/styles/tokens.css' // 只需要主题变量时
 ```
 
-`components.css` 不包含 Utilities、字体或 `base.css`。普通组件入口不会修改宿主 `:root`、`html`、`body`、裸 `button` 等全局元素。Utilities 的完整规则见[分辨率](../styles/breakpoints)与[样式类名索引](../styles/utility-index)。
+`components.css` 不包含 Utilities、字体或 `base.css`。
+
+npm 包不再附带 Minecraft Ten / Seven / Five 字体文件：这些 OTF 文件内嵌的版权字段写明 `(c) 2015-2020 Mojang AB. All rights reserved.`，不能随本包以 MIT 许可再分发。`fonts.css` 只声明 `local()` 来源，本机已安装这些字体时才会生效；否则回退到 `--mc-font-*` 里的系统字体。若你拥有可用的字体文件，可以自己托管并用相同的 family 名声明：
+
+```css
+@font-face {
+  font-family: 'Minecraft Seven';
+  font-display: swap;
+  src: url('/fonts/Minecraft-Seven.otf') format('opentype');
+}
+```
+
+普通组件入口不会修改宿主 `:root`、`html`、`body`、裸 `button` 等全局元素。Utilities 的完整规则见[分辨率](../styles/breakpoints)与[样式类名索引](../styles/utility-index)。
 
 ## Services 与 Composables
 

@@ -1,10 +1,17 @@
-/* Optional Minecraft display fonts. Import explicitly when the full Ore UI look is desired. */
+/*
+ * Optional Minecraft display font declarations. Import explicitly when the full Ore UI look is desired.
+ *
+ * The font binaries are NOT shipped with this package: the Minecraft Ten / Seven / Five files that earlier
+ * versions bundled embed "(c) 2015-2020 Mojang AB. All rights reserved." in their OpenType name table, so they
+ * cannot be redistributed under this package's MIT license. These rules only pick up fonts that are installed
+ * locally. To self-host files you are licensed to use, declare your own @font-face with the same family names.
+ */
 @font-face {
   font-family: 'Minecraft Ten';
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
-  src: url('../assets/fonts/Minecraft-Ten.otf') format('opentype');
+  src: local('Minecraft Ten'), local('MinecraftTenv2-Regular');
 }
 
 @font-face {
@@ -12,7 +19,7 @@
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
-  src: url('../assets/fonts/Minecraft-Seven.otf') format('opentype');
+  src: local('Minecraft Seven'), local('MinecraftSevenv2-Regular');
 }
 
 @font-face {
@@ -20,7 +27,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../assets/fonts/Minecraft-Five.otf') format('opentype');
+  src: local('Minecraft Five'), local('MinecraftFivev2-Regular');
 }
 
 @font-face {
@@ -28,5 +35,5 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../assets/fonts/Minecraft-Five-Bold.otf') format('opentype');
+  src: local('Minecraft Five Bold'), local('MinecraftFivev2-Bold');
 }

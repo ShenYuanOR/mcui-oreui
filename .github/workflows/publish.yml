@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -123,10 +125,33 @@ jobs:
           TARBALL=$(cat release/tarball-path.txt)
           npm publish "$TARBALL" --access public --provenance --ignore-scripts
 
+      # dev：本次推送只改文档（docs/** 或 Markdown）时不发布 next。
+      # 比较范围取 push 事件的 before..sha；拿不到 before（新分支或强推丢失）时按代码改动处理。
+      - name: Detect docs-only push (dev)
+        if: github.ref == 'refs/heads/dev'
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "无法确定推送前的提交，按代码改动处理。"
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          echo "$CHANGED"
+          if [ -n "$CHANGED" ] && ! printf '%s\n' "$CHANGED" | grep -Ev '^docs/|\.md$' >/dev/null; then
+            echo "只改了文档，跳过 next 预发布。"
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # dev：发布预发布测试版（dist-tag = next）。
       # 版本号在 base 上附加 -dev.<run_number>，先构建、打包并检查，再发布已检查的 tarball。
       - name: Prepare prerelease tarball (dev)
-        if: github.ref == 'refs/heads/dev'
+        if: github.ref == 'refs/heads/dev' && steps.changes.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
           BASE=$(node -p "require('./package.json').version")
@@ -138,7 +163,7 @@ jobs:
           node scripts/check-release.mjs --skip-registry --pack-dir=release
 
       - name: Publish prerelease (dev)
-        if: github.ref == 'refs/heads/dev'
+        if: github.ref == 'refs/heads/dev' && steps.changes.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
           TARBALL=$(cat release/tarball-path.txt)

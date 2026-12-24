@@ -3134,13 +3134,13 @@
   border-color: color-mix(in srgb, var(--mc-text-dimmest, #b1b2b5) calc(var(--mc-border-opacity, 1) * 100%), transparent) !important;
 }
 .text-text-inverse {
-  color: var(--mc-text-inverse, #1e1e1f) !important;
+  color: var(--mc-text-inverse, #3c3c3c) !important;
 }
 .bg-text-inverse {
-  background-color: var(--mc-text-inverse, #1e1e1f) !important;
+  background-color: var(--mc-text-inverse, #3c3c3c) !important;
 }
 .border-text-inverse {
-  border-color: color-mix(in srgb, var(--mc-text-inverse, #1e1e1f) calc(var(--mc-border-opacity, 1) * 100%), transparent) !important;
+  border-color: color-mix(in srgb, var(--mc-text-inverse, #3c3c3c) calc(var(--mc-border-opacity, 1) * 100%), transparent) !important;
 }
 .text-disabled {
   color: var(--mc-disabled, #d0d1d4) !important;
@@ -3197,13 +3197,13 @@
   border-color: color-mix(in srgb, var(--mc-shadow, #000000) calc(var(--mc-border-opacity, 1) * 100%), transparent) !important;
 }
 .text-scrim {
-  color: var(--mc-scrim, rgba(0, 0, 0, .7)) !important;
+  color: var(--mc-scrim, rgba(0, 0, 0, 0.62)) !important;
 }
 .bg-scrim {
-  background-color: var(--mc-scrim, rgba(0, 0, 0, .7)) !important;
+  background-color: var(--mc-scrim, rgba(0, 0, 0, 0.62)) !important;
 }
 .border-scrim {
-  border-color: color-mix(in srgb, var(--mc-scrim, rgba(0, 0, 0, .7)) calc(var(--mc-border-opacity, 1) * 100%), transparent) !important;
+  border-color: color-mix(in srgb, var(--mc-scrim, rgba(0, 0, 0, 0.62)) calc(var(--mc-border-opacity, 1) * 100%), transparent) !important;
 }
 .text-on-primary {
   color: var(--mc-on-primary, #ffffff) !important;

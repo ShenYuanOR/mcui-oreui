@@ -3,16 +3,35 @@ import { readFile, readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 
+// gzip budgets in bytes. CorePlugin is the services-only entry; Plugin is the full-registration entry.
 const fixtures = {
-  Button: "import McButton from './dist/components/McButton.js'; console.log(McButton)",
-  Icon: "import McIcon from './dist/components/McIcon.js'; console.log(McIcon)",
-  Container: "import McContainer from './dist/components/McContainer.js'; console.log(McContainer)",
-  Plugin: "import { createMcUI } from './dist/index.js'; console.log(createMcUI)",
+  Button: {
+    budget: 25 * 1024,
+    contents: "import McButton from './dist/components/McButton.js'; console.log(McButton)",
+  },
+  Icon: { budget: 25 * 1024, contents: "import McIcon from './dist/components/McIcon.js'; console.log(McIcon)" },
+  Container: {
+    budget: 25 * 1024,
+    contents: "import McContainer from './dist/components/McContainer.js'; console.log(McContainer)",
+  },
+  CorePlugin: {
+    budget: 8 * 1024,
+    // Services only: no component implementation may be pulled in.
+    forbidden: ['mc-button', 'mc-data-table', 'mc-dialog'],
+    contents: "import { createMcUI } from './dist/core.js'; console.log(createMcUI)",
+  },
+  CorePluginWithButton: {
+    budget: 16 * 1024,
+    forbidden: ['mc-data-table', 'mc-dialog'],
+    contents:
+      "import { createMcUI } from './dist/core.js'; import McButton from './dist/components/McButton.js'; console.log(createMcUI({ components: { McButton } }))",
+  },
+  Plugin: { budget: 64 * 1024, contents: "import { createMcUI } from './dist/index.js'; console.log(createMcUI)" },
 }
 
 const forbiddenAssets = ['drawer_open.ogg', 'data:audio/', 'Minecraft-Ten.otf', 'xbox-a.svg', 'mc-x-achievements']
 
-for (const [name, contents] of Object.entries(fixtures)) {
+for (const [name, { budget, contents, forbidden = [] }] of Object.entries(fixtures)) {
   const result = await build({
     absWorkingDir: process.cwd(),
     stdin: { contents, resolveDir: process.cwd(), sourcefile: `${name}.ts` },
@@ -26,14 +45,17 @@ for (const [name, contents] of Object.entries(fixtures)) {
   })
   const source = result.outputFiles.find((file) => file.path.endsWith('.js'))?.text ?? ''
   const gzipBytes = gzipSync(source).byteLength
-  if (name !== 'Plugin' && gzipBytes > 25 * 1024) {
-    throw new Error(`${name} fixture is ${gzipBytes} bytes gzip; budget is 25600`)
+  if (gzipBytes > budget) {
+    throw new Error(`${name} fixture is ${gzipBytes} bytes gzip; budget is ${budget}`)
+  }
+  for (const marker of forbidden) {
+    if (source.includes(marker)) throw new Error(`${name} fixture unexpectedly contains component code: ${marker}`)
   }
   for (const marker of forbiddenAssets) {
     if (source.includes(marker))
       throw new Error(`${name} fixture unexpectedly contains optional asset marker: ${marker}`)
   }
-  process.stdout.write(`${name}: ${gzipBytes} bytes gzip\n`)
+  process.stdout.write(`${name}: ${gzipBytes} bytes gzip (budget ${budget})\n`)
 }
 
 const utilityCss = await readFile('dist/styles/utilities.css')

@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- 新增只装服务的插件入口 `mcui-oreui/core`：`createMcUI({ components })` 只注册传入的组件；`mcui-oreui` 的 `createMcUI()` 继续作为全量注册入口。`check:size` 为只装服务、只装服务加 Button 和全量插件三种 fixture 设置 gzip 预算。
+- 主题定义新增 `colorScheme`，默认仍为 `'only light'`；`tokens.css` 改为 `color-scheme: var(--mc-color-scheme, only light)`。
+
+### Changed
+
+- 默认调色板、字体栈与 `color-scheme` 统一由 `scripts/theme-tokens.json` 生成 JS 主题、`tokens.css` 与 Utilities 回退值。原先两份对不上的值以 `<mc-app>` 实际内联写入的 JS 主题为准：`--mc-text-inverse` 为 `#3c3c3c`，`--mc-scrim` 为 `rgba(0, 0, 0, 0.62)`。
+- 插件不再额外注册 kebab-case 组件名；Vue 会把 `<mc-button>` 解析到 `McButton`。
+- `registerMcIcons()` / `getMcIcon()` / `hasMcIcon()` 去掉“最后安装的 App”全局指针。组件外调用写入进程级注册表，所有插件实例都会读到，所以 `app.use()` 之前注册的图标不再丢失；新增可选的实例参数，SSR 按请求注册时传 `mcui.services.icons`。
+- 弹层锁定滚动时按滚动条宽度补偿 `html` 的 `padding-inline-end`，页面不再横向跳动。
+- PR CI 增加 Firefox / WebKit 浏览器测试和 Node 22 / 24 兼容任务；`dev` 上只改文档的推送不再发布 `next` 预发布版本。
+
+### Removed
+
+- 移除随包分发的 Minecraft Ten / Seven / Five 字体文件。字体元数据写明 `(c) 2015-2020 Mojang AB. All rights reserved.`，不能以 MIT 再分发。`styles/fonts.css` 改为只声明 `local()` 来源，使用方需自备字体文件。
+
 ## [2.0.1] - 2026-09-15
 
 ### Changed
