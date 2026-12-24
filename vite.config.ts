@@ -35,7 +35,7 @@ export default defineConfig({
       formats: ['es'],
     },
     cssCodeSplit: true,
-    sourcemap: true,
+    sourcemap: false,
     rollupOptions: {
       external: ['vue'],
       output: {

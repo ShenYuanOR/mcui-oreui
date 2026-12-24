@@ -1,4 +1,5 @@
 dist/
+release/
 coverage/
 node_modules/
 docs/.vitepress/cache/

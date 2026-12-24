@@ -4,8 +4,8 @@
 
 ## 基础用法
 
-- Node.js `>=20 <23`
-- npm `10.8.2`（项目只维护 `package-lock.json`）
+- Node.js `>=20`
+- npm `10.8.2`（项目只维护 `package-lock.json`；发布 workflow 临时升级到 npm `>=11.5.1` 以支持 Trusted Publishing）
 - Vue 3.5+
 
 ```bash
@@ -88,7 +88,7 @@ tests/
 
 `src/components/Mc*` 目录扫描结果是公共组件名称的唯一事实来源。`generate-components.mjs` 生成根组件导出、插件注册表、GlobalComponents、web-types 标签、显式 package exports、组件 CSS 依赖和全量聚合 CSS；`npm run check:generated` 会拒绝漂移。非组件入口只来自 `public-entries.json` 显式白名单，内部 `validation.ts` 等文件不会意外成为包子路径。
 
-组件 SFC 实现模块静态导入 Core、中性共享层和本地 `style.css`，目录 `index.ts` 只负责公共导出。标准 `vite-plugin-lib-inject-css` 根据实现 chunk 写入静态 CSS import，不创建运行时 `<style>`，也不在 `generateBundle` 阶段正则改写构建代码；`cssCodeSplit` 保持开启，JS sourcemap 随包生成。
+组件 SFC 实现模块静态导入 Core、中性共享层和本地 `style.css`，目录 `index.ts` 只负责公共导出。标准 `vite-plugin-lib-inject-css` 根据实现 chunk 写入静态 CSS import，不创建运行时 `<style>`，也不在 `generateBundle` 阶段正则改写构建代码；`cssCodeSplit` 保持开启，构建产物不生成 JS sourcemap，避免 npm 包引用未随包发布的 `.map` 文件。
 
 ## 基础设施约定
 
@@ -252,7 +252,7 @@ npm run docs:build
 4. 在独立消费端安装 `mcui-oreui@next`，验证全局插件、按需组件、图标和基础样式。
 5. 只有预览版确认后才推送 `main`，由同样的完整矩阵发布正式 `latest`；文档部署只在主分支完整验证成功后触发。
 
-推送 `main` 会触发正式发布。日常开发、文档预览或普通验证不得把 `main` push 当作测试步骤。发布凭据只由 CI 管理，不要写入源码、文档、日志或 fixture。
+推送 `main` 会触发正式发布。日常开发、文档预览或普通验证不得把 `main` push 当作测试步骤。发布流程先 `npm pack` 并检查 tarball，再用 `npm publish <tgz> --ignore-scripts --provenance` 推送；认证使用 npm Trusted Publishing（OIDC），不再依赖长期 token，仓库需在 npmjs.com 上配置本仓库的 `publish.yml` 为 Trusted Publisher。若 `main` 的版本已存在且 npm 记录的 `gitHead` 与当前提交一致则跳过发布；源码已变化但未 bump 版本会让发布 job 失败，从而阻止文档部署。发布凭据只由 CI 管理，不要写入源码、文档、日志或 fixture。
 
 ## 提交前清单
 

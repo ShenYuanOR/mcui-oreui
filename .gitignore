@@ -3,6 +3,7 @@ node_modules/
 
 # 构建产物
 dist/
+release/
 
 # VitePress
 docs/.vitepress/dist/
@@ -29,3 +30,4 @@ Thumbs.db
 CLAUDE.md
 AGENTS.md
 SESSION_STATE.md
+SESSION_STATE.json
