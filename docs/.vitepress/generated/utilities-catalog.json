@@ -20591,17 +20591,17 @@
     {
       "name": "text-text-inverse",
       "family": "Theme colors / Text",
-      "declaration": "color: var(--mc-text-inverse, #1e1e1f)"
+      "declaration": "color: var(--mc-text-inverse, #3c3c3c)"
     },
     {
       "name": "bg-text-inverse",
       "family": "Theme colors / Background",
-      "declaration": "background-color: var(--mc-text-inverse, #1e1e1f)"
+      "declaration": "background-color: var(--mc-text-inverse, #3c3c3c)"
     },
     {
       "name": "border-text-inverse",
       "family": "Theme colors / Border",
-      "declaration": "border-color: color-mix(in srgb, var(--mc-text-inverse, #1e1e1f) calc(var(--mc-border-opacity, 1) * 100%), transparent)"
+      "declaration": "border-color: color-mix(in srgb, var(--mc-text-inverse, #3c3c3c) calc(var(--mc-border-opacity, 1) * 100%), transparent)"
     },
     {
       "name": "text-disabled",
@@ -20696,17 +20696,17 @@
     {
       "name": "text-scrim",
       "family": "Theme colors / Text",
-      "declaration": "color: var(--mc-scrim, rgba(0, 0, 0, .7))"
+      "declaration": "color: var(--mc-scrim, rgba(0, 0, 0, 0.62))"
     },
     {
       "name": "bg-scrim",
       "family": "Theme colors / Background",
-      "declaration": "background-color: var(--mc-scrim, rgba(0, 0, 0, .7))"
+      "declaration": "background-color: var(--mc-scrim, rgba(0, 0, 0, 0.62))"
     },
     {
       "name": "border-scrim",
       "family": "Theme colors / Border",
-      "declaration": "border-color: color-mix(in srgb, var(--mc-scrim, rgba(0, 0, 0, .7)) calc(var(--mc-border-opacity, 1) * 100%), transparent)"
+      "declaration": "border-color: color-mix(in srgb, var(--mc-scrim, rgba(0, 0, 0, 0.62)) calc(var(--mc-border-opacity, 1) * 100%), transparent)"
     },
     {
       "name": "text-on-primary",

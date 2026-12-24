@@ -420,7 +420,7 @@ describe('coverage-enforced public contracts', () => {
       props: { name: 'custom', size: 16, 'aria-label': 'custom' },
       global: { plugins: [createMcUI({ icons: { sets: { mc: { icons: { custom: CustomIcon } } } } })] },
     })
-    const fromSlot = mount(McIcon, { slots: { default: ' coverage ' } })
+    const fromSlot = mount(McIcon, { slots: { default: ' coverage-missing ' } })
 
     expect(mask.find('.mc-icon--pixel-mask').exists()).toBe(true)
     expect(colored.find('[role="img"]').exists()).toBe(true)

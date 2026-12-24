@@ -117,16 +117,16 @@ tests/
 
 ## 样式分层
 
-| 入口                         | 用途                                  | 约束                                                                                                                          |
-| ---------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `styles/tokens.css`          | 主题变量                              | 只允许作用于 `.mc-theme`、`.mc-app`、`[data-mc-theme]`                                                                        |
-| `styles/component-core.css`  | 内部组件核心层                        | 导入 Tokens，只放主题容器、无组件归属的基础规则与共享 motion；由每个组件实现模块独立导入                                      |
-| `styles/shared/*.css`        | 中性结构共享层                        | 只能包含没有公共组件归属的类（当前如 `.mc-input`）；由实际渲染这些类的组件实现模块直接导入，禁止包含任何 `McX` 兄弟组件选择器 |
-| `components/*/component.css` | 单组件布局、状态、交互和动画          | 只能包含当前组件自己的 `.mc-x`、`.mc-x__*`、`.mc-x--*` 选择器；不使用 `scoped`                                                |
-| `styles/components.css`      | 生成式全量组件聚合入口                | 由 `scripts/generate-component-styles.mjs` 确定性生成；不得手改，不包含 Utilities                                             |
-| `styles/utilities.css`       | 显式可选的 Vuetify 对等工具类         | 由 `scripts/generate-utilities.mjs` 生成；每个工具声明使用 `!important`，组件不得自动依赖                                     |
-| `styles/fonts.css`           | Minecraft Ten / Seven / Five 字体声明 | 可选入口，默认组件样式不得自动导入                                                                                            |
-| `styles/base.css`            | `.mc-page` 页面环境                   | 只允许显式 opt-in，不承担兼容视觉                                                                                             |
+| 入口                         | 用途                                                                  | 约束                                                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `styles/tokens.css`          | 主题变量                                                              | 只允许作用于 `.mc-theme`、`.mc-app`、`[data-mc-theme]`                                                                        |
+| `styles/component-core.css`  | 内部组件核心层                                                        | 导入 Tokens，只放主题容器、无组件归属的基础规则与共享 motion；由每个组件实现模块独立导入                                      |
+| `styles/shared/*.css`        | 中性结构共享层                                                        | 只能包含没有公共组件归属的类（当前如 `.mc-input`）；由实际渲染这些类的组件实现模块直接导入，禁止包含任何 `McX` 兄弟组件选择器 |
+| `components/*/component.css` | 单组件布局、状态、交互和动画                                          | 只能包含当前组件自己的 `.mc-x`、`.mc-x__*`、`.mc-x--*` 选择器；不使用 `scoped`                                                |
+| `styles/components.css`      | 生成式全量组件聚合入口                                                | 由 `scripts/generate-component-styles.mjs` 确定性生成；不得手改，不包含 Utilities                                             |
+| `styles/utilities.css`       | 显式可选的 Vuetify 对等工具类                                         | 由 `scripts/generate-utilities.mjs` 生成；每个工具声明使用 `!important`，组件不得自动依赖                                     |
+| `styles/fonts.css`           | Minecraft Ten / Seven / Five 字体声明（仅 `local()`，不附带字体文件） | 可选入口，默认组件样式不得自动导入                                                                                            |
+| `styles/base.css`            | `.mc-page` 页面环境                                                   | 只允许显式 opt-in，不承担兼容视觉                                                                                             |
 
 普通组件不得通过默认入口修改 `:root`、`html`、`body`、`*`、裸 `header/main/a/button`、宿主 `overflow` 或全局 `user-select`。组件内部元素可以使用原生标签，但对应 CSS 必须以组件根类开头，例如 `.mc-dialog__header button`。
 
@@ -170,6 +170,9 @@ import { mcDefaultSounds } from 'mcui-oreui/sounds/default'
 - 注册图标必须使用经过校验的 `McIconDefinition` 结构化 `svg/path/image` 节点；禁止原始 SVG 字符串、`v-html`、事件属性、脚本节点、外部图片 URL 和 `javascript:`。
 - 声音资源只能由 `sounds/default` 或使用方 adapter 显式加载。
 - Button、Icon、Container 和核心插件 fixture 中不得出现音频、字体或完整图标集标记。
+- `check:size` 为每个 fixture 设置 gzip 预算：单组件 25 KB、`mcui-oreui/core` 只装服务 8 KB（不得含组件代码）、只装服务加 Button 16 KB、全量插件 64 KB。
+- 不得重新把 Minecraft 字体文件加入仓库或包：这些文件的元数据声明 `(c) Mojang AB. All rights reserved.`，不能以 MIT 再分发。
+- 默认调色板只改 `scripts/theme-tokens.json`，再运行 `npm run generate:theme`；不要手改 `tokens.css` 生成段或 `src/generated/theme-tokens.ts`。
 
 ## 测试矩阵
 

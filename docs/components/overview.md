@@ -12,7 +12,7 @@ const modes = [{ title: '生存', value: 'survival' }, { title: '创造', value:
 
 # 组件总览
 
-2.0 提供全局插件和逐组件入口，组件必要 CSS 会自动按需加载。下列 Demo 使用隔离的组件样式；Utilities 与 `base.css` 均为显式可选，Minecraft 字体由文档站单独导入 `fonts.css`。
+2.0 提供全局插件和逐组件入口，组件必要 CSS 会自动按需加载。下列 Demo 使用隔离的组件样式；Utilities 与 `base.css` 均为显式可选，文档站导入 `fonts.css`，但不托管 Minecraft 字体文件，未在本机安装这些字体时显示回退字体。
 
 ## 基础与反馈预览
 

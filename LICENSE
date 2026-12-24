@@ -3,9 +3,12 @@ MIT License
 Copyright (c) 2020 Spectrollay (original OreUI project)
 Copyright (c) 2026 mcui-oreui contributors (Vue 3 port)
 
-Design language, original CSS, fonts and sound effects are ported from the
+Design language, original CSS and sound effects are ported from the
 third-party project Spectrollay-OreUI/OreUI (MIT). This project is NOT
 affiliated with Mojang Studios and contains no official Minecraft code or art.
+The Minecraft Ten / Seven / Five fonts are not included: their embedded
+metadata reads "(c) 2015-2020 Mojang AB. All rights reserved.", so they are
+not covered by this license.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -5,28 +5,32 @@ import type { McIconDefinition, McIconValue } from '../framework/types'
 export type { McIconDefinition, McIconType } from '../framework/types'
 export type McIconName = string
 
-let lastInstalledIcons: McIconInstance | undefined
-
-export function setActiveMcIcons(instance: McIconInstance | undefined): void {
-  lastInstalledIcons = instance
-}
-
-function resolveIcons(): McIconInstance {
+/**
+ * Resolution order: an explicit registry (e.g. `mcui.services.icons`), then the current component's app registry,
+ * then the process-wide registry. There is deliberately no "last installed app" pointer, so concurrent SSR requests
+ * never read from or write into each other's registries.
+ */
+function resolveIcons(target?: McIconInstance): McIconInstance {
+  if (target) return target
   if (getCurrentInstance()) return useMcIcons()
-  return lastInstalledIcons ?? defaultMcIcons
+  return defaultMcIcons
 }
 
-export function registerMcIcons(icons: Record<string, McIconValue>, setName = 'mc'): void {
-  resolveIcons().register(setName, icons)
+/**
+ * Register icons. Outside a component and without `target` the icons go to the process-wide registry, which every
+ * app created before or after reads through. For per-request (SSR) icons pass `mcui.services.icons` as `target`.
+ */
+export function registerMcIcons(icons: Record<string, McIconValue>, setName = 'mc', target?: McIconInstance): void {
+  resolveIcons(target).register(setName, icons)
 }
 
-export function getMcIcon(name: string | undefined | null): McIconDefinition | undefined {
-  const icon = resolveIcons().get(name)
+export function getMcIcon(name: string | undefined | null, target?: McIconInstance): McIconDefinition | undefined {
+  const icon = resolveIcons(target).get(name)
   return isMcIconDefinition(icon) ? icon : undefined
 }
 
-export function hasMcIcon(name: string | undefined | null): boolean {
-  return Boolean(resolveIcons().get(name))
+export function hasMcIcon(name: string | undefined | null, target?: McIconInstance): boolean {
+  return Boolean(resolveIcons(target).get(name))
 }
 
 export const mcIconNames: string[] = []

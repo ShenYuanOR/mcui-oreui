@@ -1,7 +1,8 @@
 export * from './generated/public-components'
 
 export { createMcUI } from './createMcUI'
-export type { McUIPlugin, McUIServices } from './framework/createMcUI'
+export type { McUIFullOptions } from './createMcUI'
+export type { McComponentRegistry, McUIPlugin, McUIServices } from './framework/createMcUI'
 
 export type { McButtonSize, McButtonVariant } from './components/McButton'
 export type { McProgressVariant } from './components/McProgress'

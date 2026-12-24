@@ -58,7 +58,3 @@ for (const componentName of componentNames) {
     'utf8',
   )
 }
-await mkdir(resolve(distDir, 'assets/fonts'), { recursive: true })
-for (const file of ['Minecraft-Five-Bold.otf', 'Minecraft-Five.otf', 'Minecraft-Seven.otf', 'Minecraft-Ten.otf']) {
-  await copyFile(resolve(rootDir, 'src/assets/fonts', file), resolve(distDir, 'assets/fonts', file))
-}

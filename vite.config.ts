@@ -23,6 +23,9 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
+        ...Object.fromEntries(
+          (publicEntries.root ?? []).map((name) => [name, resolve(__dirname, 'src', `${name}.ts`)]),
+        ),
         ...componentEntries,
         ...composableEntries,
         ...Object.fromEntries(

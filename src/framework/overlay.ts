@@ -129,6 +129,7 @@ interface DocumentOverlayCoordinator {
   locks: number
   nextZIndex: number
   previousOverflow: string
+  previousPaddingInlineEnd: string
 }
 
 const documentCoordinators = new WeakMap<Document, DocumentOverlayCoordinator>()
@@ -136,7 +137,7 @@ const documentCoordinators = new WeakMap<Document, DocumentOverlayCoordinator>()
 function getDocumentCoordinator(documentValue: Document): DocumentOverlayCoordinator {
   let coordinator = documentCoordinators.get(documentValue)
   if (!coordinator) {
-    coordinator = { locks: 0, nextZIndex: 2000, previousOverflow: '' }
+    coordinator = { locks: 0, nextZIndex: 2000, previousOverflow: '', previousPaddingInlineEnd: '' }
     documentCoordinators.set(documentValue, coordinator)
   }
   return coordinator
@@ -158,7 +159,11 @@ export function createMcOverlay(): McOverlayInstance {
     const coordinator = getDocumentCoordinator(document)
     localLocks -= 1
     coordinator.locks = Math.max(0, coordinator.locks - 1)
-    if (coordinator.locks === 0) document.documentElement.style.overflow = coordinator.previousOverflow
+    if (coordinator.locks === 0) {
+      const root = document.documentElement
+      root.style.overflow = coordinator.previousOverflow
+      root.style.paddingInlineEnd = coordinator.previousPaddingInlineEnd
+    }
   }
   return {
     stack,
@@ -183,8 +188,16 @@ export function createMcOverlay(): McOverlayInstance {
       if (typeof document === 'undefined') return
       const coordinator = getDocumentCoordinator(document)
       if (coordinator.locks === 0) {
-        coordinator.previousOverflow = document.documentElement.style.overflow
-        document.documentElement.style.overflow = 'hidden'
+        const root = document.documentElement
+        // Measure before hiding overflow: the viewport scrollbar disappears with it and would shift the page.
+        const scrollbarWidth = root.clientWidth > 0 ? Math.max(0, window.innerWidth - root.clientWidth) : 0
+        coordinator.previousOverflow = root.style.overflow
+        coordinator.previousPaddingInlineEnd = root.style.paddingInlineEnd
+        if (scrollbarWidth > 0) {
+          const currentPadding = Number.parseFloat(getComputedStyle(root).paddingInlineEnd) || 0
+          root.style.paddingInlineEnd = `${currentPadding + scrollbarWidth}px`
+        }
+        root.style.overflow = 'hidden'
       }
       coordinator.locks += 1
       localLocks += 1

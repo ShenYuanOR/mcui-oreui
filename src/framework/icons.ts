@@ -46,14 +46,27 @@ export function assertSafeMcIconDefinition(value: unknown): asserts value is McI
   assertSafeNode(value.node, true)
 }
 
+function assertRegistrableIcons(icons: Record<string, McIconValue>): void {
+  for (const icon of Object.values(icons)) {
+    if (typeof icon === 'string') throw new TypeError('Raw SVG strings are not supported by McIcon')
+    if (isMcIconDefinition(icon)) assertSafeMcIconDefinition(icon)
+  }
+}
+
+/**
+ * Create an icon registry. Every registry created after the module-level global one reads through to it,
+ * so icons registered with `registerMcIcons()` before `app.use()` (or at module top level for SSR) stay visible
+ * without being copied into, or written through, another app's instance.
+ */
 export function createMcIcons(options: McIconOptions = {}): McIconInstance {
+  return createIconRegistry(options, defaultMcIcons)
+}
+
+function createIconRegistry(options: McIconOptions, shared?: McIconInstance): McIconInstance {
   const sets: Record<string, McIconSet> = {}
   for (const [setName, set] of Object.entries(options.sets ?? {})) {
     const icons = { ...(set.icons ?? {}) }
-    for (const icon of Object.values(icons)) {
-      if (typeof icon === 'string') throw new TypeError('Raw SVG strings are not supported by McIcon')
-      if (isMcIconDefinition(icon)) assertSafeMcIconDefinition(icon)
-    }
+    assertRegistrableIcons(icons)
     sets[setName] = { ...set, icons }
   }
   const aliases = { ...(options.aliases ?? {}) }
@@ -70,24 +83,26 @@ export function createMcIcons(options: McIconOptions = {}): McIconInstance {
       const separator = aliased.indexOf(':')
       const setName = separator > 0 ? aliased.slice(0, separator) : defaultSet
       const iconName = separator > 0 ? aliased.slice(separator + 1) : aliased
-      return sets[setName]?.icons?.[iconName]
+      return sets[setName]?.icons?.[iconName] ?? shared?.sets[setName]?.icons?.[iconName]
     },
     register(setName, icons) {
-      for (const icon of Object.values(icons)) {
-        if (typeof icon === 'string') throw new TypeError('Raw SVG strings are not supported by McIcon')
-        if (isMcIconDefinition(icon)) assertSafeMcIconDefinition(icon)
-      }
+      assertRegistrableIcons(icons)
       const current = sets[setName] ?? {}
       sets[setName] = { ...current, icons: { ...(current.icons ?? {}), ...icons } }
     },
     names(setName = defaultSet) {
-      return Object.keys(sets[setName]?.icons ?? {}).sort()
+      const names = new Set([
+        ...Object.keys(shared?.sets[setName]?.icons ?? {}),
+        ...Object.keys(sets[setName]?.icons ?? {}),
+      ])
+      return [...names].sort()
     },
   }
   return instance
 }
 
-export const defaultMcIcons = createMcIcons()
+/** Process-wide registry used by `registerMcIcons()` outside a component. Other registries read through it. */
+export const defaultMcIcons: McIconInstance = createIconRegistry({})
 
 export function useMcIcons(): McIconInstance {
   return useMcService(mcIconsKey, createMcIcons)
