@@ -97,8 +97,13 @@ const px = (v: number) => v * u.value
 
 // 皮肤所有 UV 都按 64×64 处理；HD 皮肤 background-size 仍设为 64u × 64u，
 // 浏览器会自动缩放，背景坐标继续用「皮肤像素 × scale」即可。
+// skin 可能来自用户输入：转义后再放进 url("...")，防止引号、反斜杠或换行截断并注入样式声明。
+function cssUrl(value: string) {
+  const escaped = value.replace(/[\\"\n\r\f]/g, (char) => `\\${char.charCodeAt(0).toString(16)} `)
+  return `url("${escaped}")`
+}
 const skinBg = computed(() => ({
-  backgroundImage: `url("${props.skin}")`,
+  backgroundImage: cssUrl(props.skin),
   backgroundSize: `${64 * u.value}px ${64 * u.value}px`,
   backgroundRepeat: 'no-repeat',
 }))
@@ -419,15 +424,19 @@ onBeforeUnmount(() => {
   releaseSkinImage()
 })
 
-// 自动旋转（用 rAF 累加，避免 CSS 动画与拖拽冲突）
-const autoYaw = ref(0)
+// 自动旋转（用 rAF 累加，避免 CSS 动画与拖拽冲突）。
+// 角度不放进响应式状态：每帧直接写 transform，避免整棵 6×N 个面的 VNode 每帧重新渲染。
+let autoYaw = 0
+const character = ref<HTMLElement | null>(null)
 let rafId = 0
 let lastTs = 0
 let mounted = false
 let pageVisible = true
+let reducedMotion = false
+let motionQuery: MediaQueryList | undefined
 
 function shouldAnimate() {
-  return mounted && props.autoRotate && pageVisible && !dragging.value
+  return mounted && props.autoRotate && pageVisible && !reducedMotion && !dragging.value
 }
 
 function stopAnimation() {
@@ -452,7 +461,8 @@ function tick(ts: number) {
   }
   if (lastTs) {
     const dt = ts - lastTs
-    autoYaw.value += dt * 0.04 // 40 deg/s
+    autoYaw = (autoYaw + dt * 0.04) % 360 // 40 deg/s
+    if (character.value) character.value.style.transform = characterTransform()
   }
   lastTs = ts
   rafId = requestAnimationFrame(tick)
@@ -463,25 +473,39 @@ function onVisibilityChange() {
   updateAnimation()
 }
 
+function onMotionChange(event: MediaQueryListEvent) {
+  reducedMotion = event.matches
+  updateAnimation()
+}
+
 watch([() => props.autoRotate, dragging], updateAnimation)
 onMounted(() => {
   mounted = true
   pageVisible = document.visibilityState !== 'hidden'
   document.addEventListener('visibilitychange', onVisibilityChange)
+  motionQuery =
+    typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined
+  reducedMotion = Boolean(motionQuery?.matches)
+  motionQuery?.addEventListener?.('change', onMotionChange)
   updateAnimation()
 })
 onBeforeUnmount(() => {
   mounted = false
   document.removeEventListener('visibilitychange', onVisibilityChange)
+  motionQuery?.removeEventListener?.('change', onMotionChange)
   stopAnimation()
 })
 
-const characterStyle = computed(() => {
-  const yaw = props.yaw + userYaw.value + autoYaw.value
+function characterTransform() {
+  const yaw = props.yaw + userYaw.value + autoYaw
   const pitch = props.pitch + userPitch.value
+  return `rotateX(${pitch}deg) rotateY(${yaw}deg)`
+}
+
+const characterStyle = computed(() => {
   // 旋转中心：角色模型中心（脚底以上 16 皮肤像素 ≈ 身高一半）
   return {
-    transform: `rotateX(${pitch}deg) rotateY(${yaw}deg)`,
+    transform: characterTransform(),
     transformOrigin: `0 ${-16 * u.value}px 0`,
   }
 })
@@ -510,7 +534,7 @@ const stageStyle = computed(() => ({
     @pointercancel="onPointerUp"
   >
     <div class="mc-skin-stage">
-      <div class="mc-skin-character" :style="characterStyle">
+      <div ref="character" class="mc-skin-character" :style="characterStyle">
         <div class="mc-skin-float">
           <!-- 每个部位：pivot → swing → center → 6 个面 -->
           <div v-for="p in parts" :key="p.key" class="mc-skin-pivot" :style="{ transform: pivotTransform(p) }">

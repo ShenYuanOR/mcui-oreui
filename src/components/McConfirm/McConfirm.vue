@@ -57,12 +57,14 @@ function confirm() {
     <slot />
     <template #actions>
       <div class="mc-confirm__actions">
-        <mc-button class="mc-confirm__action" variant="normal" @click="cancel">{{
-          cancelText || locale.t('cancel')
-        }}</mc-button>
-        <mc-button class="mc-confirm__action" :variant="danger ? 'error' : 'primary'" @click="confirm">{{
-          confirmText || locale.t('confirm')
-        }}</mc-button>
+        <span class="mc-confirm__action"
+          ><mc-button variant="normal" @click="cancel">{{ cancelText || locale.t('cancel') }}</mc-button></span
+        >
+        <span class="mc-confirm__action"
+          ><mc-button :variant="danger ? 'error' : 'primary'" @click="confirm">{{
+            confirmText || locale.t('confirm')
+          }}</mc-button></span
+        >
       </div>
     </template>
   </mc-dialog>

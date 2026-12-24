@@ -1,2 +1,2 @@
-export { default } from './McSwitch.vue'
+export { default } from './McSwitch'
 export * from './McSwitch.vue'

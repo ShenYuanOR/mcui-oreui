@@ -44,9 +44,10 @@ test.describe('Ore UI visual regression gallery', () => {
     })
     await expect(page.locator('.gallery-states .mc-button__spinner')).toHaveCSS('border-radius', '50%')
 
-    const activeTarget = page.locator('[data-state="active-button"]')
-    const activeButton = activeTarget.locator('.mc-button')
-    await activeTarget.hover()
+    // McButton without a tip renders the bare <button>; its row is the stable frame around it.
+    const activeButton = page.locator('[data-state="active-button"]')
+    const activeTarget = page.locator('.gallery-row').filter({ has: activeButton })
+    await activeButton.hover()
     const restingFrame = await activeTarget.boundingBox()
     const restingButton = await activeButton.boundingBox()
     await page.mouse.down()

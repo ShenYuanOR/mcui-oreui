@@ -87,7 +87,7 @@ defineExpose(validation)
           :disabled="disabled"
           :required="required"
           :aria-readonly="readonly || undefined"
-          :aria-checked="indeterminate ? 'mixed' : modelValue"
+          :indeterminate="indeterminate"
           :aria-invalid="Boolean(fieldError)"
           :aria-describedby="[field.descriptionId, field.messageId].filter(Boolean).join(' ') || undefined"
           @click="readonly && $event.preventDefault()"

@@ -1,2 +1,2 @@
-export { default } from './McAlert.vue'
+export { default } from './McAlert'
 export * from './McAlert.vue'

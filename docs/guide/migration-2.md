@@ -7,7 +7,7 @@
 - 默认插件改为 `createMcUI(options)`，并在 `mount()` 前通过 `app.use()` 安装。
 - 根入口命名导入与 `components/*` 按需入口会通过静态 ESM import 自动携带实际组件 CSS；删除常规使用中的手动 `styles/components.css` 导入。安装全量 `createMcUI()` 时会加载全部组件样式。
 - `mcui-oreui/styles/components.css` 保留为生成式全量聚合入口，只用于显式预加载或非 JS 集成；它不修改宿主的 `html`、`body`、`:root`、`*`、`header`、`main`、`a` 或 `button`。
-- Minecraft Ten / Seven / Five 改为可选入口 `mcui-oreui/styles/fonts.css`，默认组件样式不会加载字体。2.0.1 起包内不再附带字体文件（字体元数据声明 Mojang AB 保留所有权利），`fonts.css` 只引用本机已安装字体。
+- Minecraft Ten / Seven / Five 改为可选入口 `mcui-oreui/styles/fonts.css`，默认组件样式不会加载字体。2.0.2 起包内不再附带字体文件（字体元数据声明 Mojang AB 保留所有权利），`fonts.css` 只引用本机已安装字体。
 - `styles/base.css` 只作用于显式 `.mc-page` 页面环境，不再提供字体或 1.x 兼容视觉。
 - 新增 `styles/utilities.css` 独立入口，必须显式导入；组件入口与 `styles/components.css` 都不会自动包含它。类名使用 `d-flex`、`ma-4` 等公开名称，不增加 `mc-` 前缀；Grid、图片适配和宽高比仍由组件承担。
 - 图标和声音改为 `icons/*`、`sounds/*` 显式入口。

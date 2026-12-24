@@ -403,7 +403,8 @@ describe('coverage-enforced public contracts', () => {
 
     expect(wrapper.find('.mc-list__item-slot--left').exists()).toBe(true)
     expect(wrapper.emitted('change')).toBeTruthy()
-    expect(single.emitted('change')).toEqual([['two']])
+    // interactive:false rows are display-only and cannot be selected.
+    expect(single.emitted('change')).toBeUndefined()
     expect(plain.attributes('role')).toBe('list')
   })
 

@@ -2,6 +2,7 @@
 import '../../styles/component-core.css'
 import './style.css'
 import { computed, ref } from 'vue'
+import { toCssSize, useResolvedPixelSize } from '../../utils/size'
 const props = withDefaults(
   defineProps<{
     items: unknown[]
@@ -13,8 +14,13 @@ const props = withDefaults(
   { overscan: 4, itemKey: '' },
 )
 const scrollTop = ref(0)
-const numericHeight = computed(() =>
-  typeof props.height === 'number' ? props.height : Number.parseFloat(props.height) || 0,
+const root = ref<HTMLElement | null>(null)
+// Non-pixel heights ("20rem", "50vh", "100%") use the measured viewport height for the visible window.
+const numericHeight = useResolvedPixelSize(
+  () => props.height,
+  root,
+  'height',
+  (element) => element.clientHeight,
 )
 const resolvedItemHeight = computed(() =>
   Number.isFinite(props.itemHeight) && props.itemHeight > 0 ? props.itemHeight : 1,
@@ -36,12 +42,7 @@ defineExpose({ start, end, scrollTop })
 </script>
 
 <template>
-  <div
-    class="mc-virtual-scroll"
-    role="list"
-    :style="{ height: typeof height === 'number' ? `${height}px` : height }"
-    @scroll="onScroll"
-  >
+  <div ref="root" class="mc-virtual-scroll" role="list" :style="{ height: toCssSize(height) }" @scroll="onScroll">
     <div class="mc-virtual-scroll__spacer" :style="{ height: `${items.length * resolvedItemHeight}px` }">
       <div class="mc-virtual-scroll__window" :style="{ transform: `translateY(${start * resolvedItemHeight}px)` }">
         <div

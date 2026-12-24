@@ -31,7 +31,12 @@ const emit = defineEmits<{
   (e: 'change', v: McTabValue): void
 }>()
 
-const activeValue = computed(() => props.modelValue || props.items.find((item) => !item.disabled)?.value || '')
+// 0 is a valid tab value; only an empty/missing model falls back to the first enabled item.
+const activeValue = computed<McTabValue>(() =>
+  props.modelValue !== '' && props.modelValue !== undefined && props.modelValue !== null
+    ? props.modelValue
+    : (props.items.find((item) => !item.disabled)?.value ?? ''),
+)
 
 function select(item: McButtonTabItem) {
   if (item.disabled || item.value === activeValue.value) return
@@ -45,7 +50,7 @@ function select(item: McButtonTabItem) {
     <div class="mc-button-tabs__header">
       <span v-if="title" class="mc-button-tabs__title">{{ title }}</span>
       <div class="mc-button-tabs__nav">
-        <mc-button
+        <span
           v-for="item in items"
           :key="String(item.value)"
           class="mc-button-tabs__tab"
@@ -54,12 +59,11 @@ function select(item: McButtonTabItem) {
             'mc-button-tabs__tab--custom': !!item.color,
           }"
           :style="item.color ? { '--mc-tab-custom-bg': item.color } : {}"
-          :disabled="item.disabled"
-          :color="item.color"
-          @click="select(item)"
         >
-          <span class="mc-button-tabs__label">{{ item.label }}</span>
-        </mc-button>
+          <mc-button :disabled="item.disabled" :color="item.color" @click="select(item)">
+            <span class="mc-button-tabs__label">{{ item.label }}</span>
+          </mc-button>
+        </span>
       </div>
     </div>
     <div class="mc-button-tabs__panel">

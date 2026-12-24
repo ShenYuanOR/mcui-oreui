@@ -1,2 +1,2 @@
-export { default } from './McFormattedText.vue'
+export { default } from './McFormattedText'
 export * from './McFormattedText.vue'

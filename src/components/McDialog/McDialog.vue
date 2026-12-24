@@ -62,7 +62,7 @@ const close = () => {
       class="mc-dialog"
       role="dialog"
       aria-modal="true"
-      :aria-labelledby="title ? titleId : undefined"
+      :aria-labelledby="title || $slots.title ? titleId : undefined"
       :style="{ '--mc-dialog-width': typeof width === 'number' ? `${width}px` : width }"
     >
       <header v-if="title || $slots.title" class="mc-dialog__header">

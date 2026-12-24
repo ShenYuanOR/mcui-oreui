@@ -160,7 +160,7 @@ const options: McUIOptions = {
 }
 ```
 
-优先级为：显式 Prop → 当前 Provider → 外层组件 Defaults → 外层全局 Defaults → 组件内置值。`McApp` 与 `McDefaultsProvider` 只在配置了 Defaults 时改写 **McUI 组件** 的 VNode；空配置会原样转发插槽，不调用 `slots.default()`、也不 `cloneVNode`，以免 SSR 水合失败后页面无响应。局部覆盖使用 `McDefaultsProvider`：
+优先级为：显式 Prop → 当前 Provider → 外层组件 Defaults → 外层全局 Defaults → 组件内置值。每个 McUI 组件在解析 Props 时通过 `inject()` 读取最近的 Defaults，只有调用方**没传**（或传 `undefined`）的 Prop 才使用默认值；显式传入的 `false`、`0`、空字符串都会保留。因此默认值能穿透你自己封装的页面组件、布局组件和第三方宿主，`McApp` 与 `McDefaultsProvider` 也不再改写或克隆插槽 VNode，SSR 水合保持一致。`McDefaultsProvider` 的 `defaults` 更新后，已挂载的后代组件会同步新的默认值。局部覆盖使用 `McDefaultsProvider`：
 
 ```vue
 <script setup lang="ts">
@@ -193,7 +193,9 @@ const options: McUIOptions = {
 }
 ```
 
-`<mc-app>` 会同步当前 Locale 的 `dir`。子树可用 `McLocaleProvider` 覆盖语言、回退文案或 RTL：
+`messages` 按语言、按键深合并：只覆盖 `'zh-CN': { close: '关掉' }` 时，`zh-CN` 的其余内置文案保持不变，不会整包回退到英文。`McLocaleProvider` 的 `messages` 是响应式的，更新后文案立即刷新；子 Provider 只保存自己的覆盖项，缺失的键沿父级链查找。
+
+`<mc-app>` 会同步当前 Locale 的 `dir`。子树可用 `McLocaleProvider` 覆盖语言、回退文案或 RTL；未传 `locale` 的子 Provider 会跟随父级之后的语言切换，`McThemeProvider` 同样会在父级主题变化后重新合并：
 
 ```vue
 <template>

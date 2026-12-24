@@ -118,12 +118,13 @@ const slotItems = computed(() => collectSlotItems(slots.default?.()))
 const listItems = computed<McListRenderedItem[]>(() => slotItems.value)
 const itemElements: HTMLElement[] = []
 const activeIndex = ref(0)
+const selectable = computed(() => props.mode === 'single' || props.mode === 'multiple')
 const focusIndex = computed(() => {
   const items = listItems.value
   if (!items.length) return -1
   const current = items[activeIndex.value]
-  if (current && !current.disabled) return activeIndex.value
-  return items.findIndex((item) => !item.disabled)
+  if (current && canActivate(current)) return activeIndex.value
+  return items.findIndex(canActivate)
 })
 
 function isSelected(item: McListRenderedItem): boolean {
@@ -138,19 +139,39 @@ function isInteractive(item: McListRenderedItem): boolean {
   return item.interactive !== false
 }
 
+/** `interactive: false` rows are display-only: no pointer, keyboard, or selection behaviour. */
+function canActivate(item: McListRenderedItem): boolean {
+  return !item.disabled && isInteractive(item)
+}
+
+/**
+ * Selection lists use a roving tabindex (one tab stop, arrow keys inside). Plain lists without `mode`
+ * put each actionable row in the normal tab order instead, and non-actionable rows are not focusable.
+ */
+function itemTabindex(item: McListRenderedItem, index: number): number | undefined {
+  if (!canActivate(item)) return undefined
+  if (!selectable.value) return 0
+  return index === focusIndex.value ? 0 : -1
+}
+
 function focusableIndex(from: number, direction: 1 | -1) {
   if (!listItems.value.length) return -1
   let index = from
   for (let count = 0; count < listItems.value.length; count += 1) {
     index = (index + direction + listItems.value.length) % listItems.value.length
-    if (!listItems.value[index].disabled) return index
+    if (canActivate(listItems.value[index])) return index
   }
   return -1
 }
 function handleSelect(item: McListRenderedItem) {
-  if (item.disabled) return
-  playSound('click')
+  if (!canActivate(item)) return
   activeIndex.value = listItems.value.indexOf(item)
+  if (!selectable.value) {
+    // Plain lists act like command rows: report the activated value, but never touch v-model or play sounds.
+    emit('change', item.value)
+    return
+  }
+  playSound('click')
 
   if (props.mode === 'multiple') {
     const arr: McListValue[] = Array.isArray(props.modelValue) ? [...props.modelValue] : []
@@ -176,6 +197,7 @@ function handleItemKeydown(event: KeyboardEvent, item: McListRenderedItem) {
     if (!event.repeat) handleSelect(item)
     return
   }
+  if (!selectable.value) return
   let target = index
   if (event.key === 'ArrowDown') target = focusableIndex(index, 1)
   else if (event.key === 'ArrowUp') target = focusableIndex(index, -1)
@@ -190,7 +212,7 @@ function handleItemKeydown(event: KeyboardEvent, item: McListRenderedItem) {
 </script>
 
 <template>
-  <ul class="mc-list pa-1" :role="mode ? 'listbox' : 'list'" :aria-multiselectable="mode === 'multiple' || undefined">
+  <ul class="mc-list" :role="mode ? 'listbox' : 'list'" :aria-multiselectable="mode === 'multiple' || undefined">
     <li
       v-for="(listItem, itemIndex) in listItems"
       :key="String(listItem.value)"
@@ -207,8 +229,8 @@ function handleItemKeydown(event: KeyboardEvent, item: McListRenderedItem) {
       }"
       :role="mode ? 'option' : 'listitem'"
       :aria-selected="mode ? isSelected(listItem) : undefined"
-      :aria-disabled="listItem.disabled ? 'true' : 'false'"
-      :tabindex="listItem.disabled ? undefined : itemIndex === focusIndex ? 0 : -1"
+      :aria-disabled="listItem.disabled || (selectable && !isInteractive(listItem)) ? 'true' : undefined"
+      :tabindex="itemTabindex(listItem, itemIndex)"
       @click="handleSelect(listItem)"
       @keydown="handleItemKeydown($event, listItem)"
     >

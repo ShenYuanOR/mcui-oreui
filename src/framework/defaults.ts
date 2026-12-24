@@ -1,4 +1,4 @@
-import { cloneVNode, Fragment, isVNode, type InjectionKey, type VNode } from 'vue'
+import { getCurrentInstance, inject, shallowRef, watch, type ComponentInternalInstance, type InjectionKey } from 'vue'
 import { useMcService } from './fallback'
 import type { McDefaultsOptions } from './types'
 
@@ -12,22 +12,29 @@ export interface McDefaultsInstance {
 export const mcDefaultsKey: InjectionKey<McDefaultsInstance> = Symbol.for('mcui:defaults')
 
 export function createMcDefaults(options: McDefaultsOptions = {}, parent?: McDefaultsInstance): McDefaultsInstance {
+  // shallowRef: replacing `options` (e.g. McDefaultsProvider prop updates) is tracked by component default watchers.
+  const state = shallowRef(options)
   const instance: McDefaultsInstance = {
-    options,
+    get options() {
+      return state.value
+    },
+    set options(value: McDefaultsOptions) {
+      state.value = value
+    },
     parent,
     get<T>(component: string, prop: string, value?: T): T | undefined {
       if (value !== undefined) return value
-      const componentValue = instance.options.components?.[component]?.[prop]
+      const componentValue = state.value.components?.[component]?.[prop]
       if (componentValue !== undefined) return componentValue as T
-      const globalValue = instance.options.global?.[prop]
+      const globalValue = state.value.global?.[prop]
       if (globalValue !== undefined) return globalValue as T
       return parent?.get<T>(component, prop)
     },
     component(name: string) {
       return {
         ...(parent?.component(name) ?? {}),
-        ...(instance.options.global ?? {}),
-        ...(instance.options.components?.[name] ?? {}),
+        ...(state.value.global ?? {}),
+        ...(state.value.components?.[name] ?? {}),
       }
     },
   }
@@ -37,25 +44,6 @@ export function createMcDefaults(options: McDefaultsOptions = {}, parent?: McDef
 export function useMcDefaults(componentName?: string): McDefaultsInstance | Record<string, unknown> {
   const defaults = useMcService(mcDefaultsKey, createMcDefaults)
   return componentName ? defaults.component(componentName) : defaults
-}
-
-type McDefaultVNode = VNode & { __mcDefaultKeys?: Set<string> }
-
-function kebabCase(value: string): string {
-  return value.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
-}
-
-function componentName(vnode: VNode): string | undefined {
-  if (!vnode.type || typeof vnode.type === 'string' || typeof vnode.type === 'symbol') return undefined
-  const type = vnode.type as { name?: string; __name?: string }
-  return type.name ?? type.__name
-}
-
-function declaresProp(vnode: VNode, key: string): boolean {
-  if (!vnode.type || typeof vnode.type === 'string' || typeof vnode.type === 'symbol') return false
-  const props = (vnode.type as { props?: string[] | Record<string, unknown> }).props
-  if (Array.isArray(props)) return props.includes(key) || props.includes(kebabCase(key))
-  return Boolean(props && (key in props || kebabCase(key) in props))
 }
 
 export function hasConfiguredDefaults(defaults: McDefaultsInstance): boolean {
@@ -68,65 +56,121 @@ export function hasConfiguredDefaults(defaults: McDefaultsInstance): boolean {
   return false
 }
 
-function isMcComponentName(name: string | undefined): boolean {
-  return Boolean(name && (name.startsWith('Mc') || name.startsWith('mc-')))
+type PropConstructor = ((...args: never[]) => unknown) | null
+interface PropOption {
+  type?: PropConstructor | PropConstructor[] | true
+  required?: boolean
+  default?: unknown
+  skipFactory?: boolean
+  [key: string]: unknown
+}
+type InternalInstance = ComponentInternalInstance & {
+  propsDefaults: Record<string, unknown>
+  props: Record<string, unknown>
 }
 
-type McDefaultSlot = ((...args: unknown[]) => unknown) & { __mcDefaultsWrapped?: true }
+const patchedComponents = new WeakSet<object>()
 
-function wrapSlotFunctions(children: VNode['children'], defaults: McDefaultsInstance): VNode['children'] {
-  if (Array.isArray(children)) return applyMcDefaults(children, defaults) as VNode['children']
-  if (!children || typeof children !== 'object') return children
-  const slots = children as Record<string, unknown>
-  return Object.fromEntries(
-    Object.entries(slots).map(([key, slot]) => {
-      if (typeof slot !== 'function' || (slot as McDefaultSlot).__mcDefaultsWrapped) return [key, slot]
-      const wrapped: McDefaultSlot = (...args: unknown[]) => applyMcDefaults(slot(...args), defaults)
-      wrapped.__mcDefaultsWrapped = true
-      return [key, wrapped]
-    }),
-  ) as VNode['children']
+function hyphenate(value: string): string {
+  return value.replace(/\B([A-Z])/g, '-$1').toLowerCase()
 }
 
-function patchArrayChildren(node: VNode, defaults: McDefaultsInstance): VNode {
-  if (!Array.isArray(node.children)) return node
-  const original = node.children
-  const children = applyMcDefaults(original, defaults)
-  if (children.length === original.length && children.every((child, index) => child === original[index])) return node
-  const cloned = cloneVNode(node) as McDefaultVNode
-  cloned.children = children as typeof cloned.children
-  return cloned
+function typeList(type: PropOption['type']): unknown[] {
+  if (Array.isArray(type)) return type
+  return type === undefined || type === true ? [] : [type]
 }
 
-/** Injects Defaults into McUI descendants. Empty config skips cloning so host trees stay hydratable. */
-export function applyMcDefaults(nodes: unknown, defaults: McDefaultsInstance): unknown[] {
-  const normalized = Array.isArray(nodes) ? nodes : [nodes]
-  if (!hasConfiguredDefaults(defaults)) return normalized
-  return normalized.map((node) => {
-    if (!isVNode(node)) return node
-    const name = componentName(node)
-    if (isMcComponentName(name)) {
-      const previousDefaultKeys = (node as McDefaultVNode).__mcDefaultKeys ?? new Set<string>()
-      const patch: Record<string, unknown> = {}
-      const nextDefaultKeys = new Set(previousDefaultKeys)
-      for (const [key, value] of Object.entries(defaults.component(name as string))) {
-        if (!declaresProp(node, key)) continue
-        const explicit =
-          (key in (node.props ?? {}) || kebabCase(key) in (node.props ?? {})) && !previousDefaultKeys.has(key)
-        if (!explicit && value !== undefined) {
-          patch[key] = value
-          nextDefaultKeys.add(key)
+function isAbsent(instance: ComponentInternalInstance, key: string): boolean {
+  const raw = instance.vnode.props
+  if (!raw) return true
+  return raw[key] === undefined && raw[hyphenate(key)] === undefined
+}
+
+type DefaultResolvers = Map<string, () => unknown>
+const instanceResolvers = new WeakMap<ComponentInternalInstance, DefaultResolvers>()
+
+function defaultsChain(defaults: McDefaultsInstance): McDefaultsOptions[] {
+  const chain: McDefaultsOptions[] = []
+  for (let current: McDefaultsInstance | undefined = defaults; current; current = current.parent) {
+    chain.push(current.options)
+  }
+  return chain
+}
+
+/** One watcher per component instance keeps Vue's per-instance prop default cache in sync with Provider updates. */
+function trackDefaults(instance: InternalInstance, defaults: McDefaultsInstance, key: string, resolve: () => unknown) {
+  let resolvers = instanceResolvers.get(instance)
+  if (!resolvers) {
+    resolvers = new Map()
+    instanceResolvers.set(instance, resolvers)
+    const tracked = resolvers
+    watch(
+      () => defaultsChain(defaults),
+      () => {
+        for (const [name, resolveValue] of tracked) {
+          const value = resolveValue()
+          instance.propsDefaults[name] = value
+          if (isAbsent(instance, name)) instance.props[name] = value
         }
-      }
-      const cloned = cloneVNode(node, patch) as McDefaultVNode
-      cloned.__mcDefaultKeys = nextDefaultKeys
-      cloned.children = wrapSlotFunctions(node.children, defaults)
-      return cloned
+      },
+    )
+  }
+  resolvers.set(key, resolve)
+}
+
+function createDefaultFactory(componentName: string, key: string, option: PropOption) {
+  const hasOriginal = Object.prototype.hasOwnProperty.call(option, 'default')
+  const original = option.default
+  const types = typeList(option.type)
+  const callOriginal = hasOriginal && typeof original === 'function' && option.type !== Function && !option.skipFactory
+  // Without a declared default Vue casts an absent Boolean prop to false; keep that when no Defaults apply.
+  const castsToFalse = !hasOriginal && types.includes(Boolean)
+  const builtIn = (props: Record<string, unknown>) =>
+    callOriginal ? (original as (props: Record<string, unknown>) => unknown)(props) : castsToFalse ? false : original
+
+  return function mcDefaultFactory(props: Record<string, unknown>): unknown {
+    const defaults = inject(mcDefaultsKey, null)
+    if (!defaults) return builtIn(props)
+    const resolve = () => {
+      const configured = defaults.get(componentName, key)
+      return configured !== undefined ? configured : builtIn(props)
     }
-    if (typeof node.type === 'string' || node.type === Fragment) return patchArrayChildren(node, defaults)
-    if (node.children && typeof node.children === 'object' && !Array.isArray(node.children)) {
-      node.children = wrapSlotFunctions(node.children, defaults)
+    const instance = getCurrentInstance() as InternalInstance | null
+    // Static, empty root Defaults never change at runtime, so skip the watcher there.
+    if (instance && (defaults.parent || hasConfiguredDefaults(defaults)))
+      trackDefaults(instance, defaults, key, resolve)
+    return resolve()
+  }
+}
+
+/**
+ * Lets every declared prop fall back to the nearest injected McUI Defaults when the caller omits it.
+ * Defaults are read from `inject()` inside the prop default factory, so they reach McUI components
+ * rendered by any user component without rewriting slot VNodes. Explicit values, including `false`,
+ * always win because Vue only calls the factory for absent or `undefined` props.
+ */
+export function withMcDefaults<T>(component: T): T {
+  const target = component as unknown as { name?: string; __name?: string; props?: unknown }
+  if (!target || typeof target !== 'object' || patchedComponents.has(target)) return component
+  patchedComponents.add(target)
+  const componentName = target.name ?? target.__name
+  if (!componentName || !target.props) return component
+  const declared: Record<string, PropOption | PropOption['type']> = Array.isArray(target.props)
+    ? Object.fromEntries((target.props as string[]).map((key) => [key, {}]))
+    : (target.props as Record<string, PropOption | PropOption['type']>)
+  const patched: Record<string, PropOption> = {}
+  for (const [key, raw] of Object.entries(declared)) {
+    const option: PropOption =
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? { ...(raw as PropOption) }
+        : { type: raw as PropOption['type'] }
+    // Function-typed props never call factories in Vue; leave them untouched.
+    if (option.type !== Function) {
+      option.default = createDefaultFactory(componentName, key, option)
+      delete option.skipFactory
     }
-    return node
-  })
+    patched[key] = option
+  }
+  target.props = patched
+  return component
 }

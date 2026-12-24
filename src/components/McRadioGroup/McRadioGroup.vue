@@ -102,13 +102,9 @@ defineExpose(validation)
         >
       </slot>
     </div>
-    <div
-      v-if="fieldError.length || hint"
-      :id="messageId"
-      class="mc-form-field__message"
-      :role="fieldError.length ? 'alert' : 'status'"
-    >
-      {{ fieldError[0] || hint }}
+    <div v-if="fieldError.length" :id="messageId" key="error" class="mc-form-field__message" role="alert">
+      {{ fieldError[0] }}
     </div>
+    <div v-else-if="hint" :id="messageId" key="hint" class="mc-form-field__message" role="status">{{ hint }}</div>
   </fieldset>
 </template>

@@ -1,6 +1,6 @@
 import { defineComponent, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { McDataTable, McPagination, McVirtualScroll } from '../../src'
 
 const headers = [
@@ -146,6 +146,18 @@ describe('data components', () => {
     await root.trigger('scroll')
     expect((wrapper.vm as unknown as { start: number }).start).toBe(19)
     expect(wrapper.find('.mc-virtual-scroll__window').attributes('style')).toContain('380px')
+  })
+
+  it('measures non-pixel heights instead of reading "20rem" as 20px', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(320)
+    const wrapper = mount(McVirtualScroll, {
+      props: { items: Array.from({ length: 100 }, (_, index) => index), itemHeight: 20, height: '20rem', overscan: 1 },
+      slots: { default: ({ item }: { item: number }) => String(item) },
+    })
+    await nextTick()
+    expect(wrapper.get('.mc-virtual-scroll').attributes('style')).toContain('height: 20rem')
+    expect((wrapper.vm as unknown as { end: number }).end).toBe(18)
+    expect(wrapper.findAll('.mc-virtual-scroll__item')).toHaveLength(18)
   })
 
   it('treats non-positive itemHeight as 1', () => {

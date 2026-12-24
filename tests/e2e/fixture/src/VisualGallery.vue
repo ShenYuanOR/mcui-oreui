@@ -259,7 +259,7 @@ onBeforeUnmount(pop.clear)
           ><div class="gallery-tab-panel">Selected: {{ buttonTab }}</div></mc-button-tabs
         >
         <div class="gallery-list-host">
-          <mc-list data-gallery-component="McList" v-model="listValue" mode="multiple">
+          <mc-list data-gallery-component="McList" v-model="listValue" mode="multiple" aria-label="Worlds">
             <mc-list-item label="Survival world" subtitle="Last played today" value="survival" />
             <mc-list-item label="Creative world" value="creative" />
           </mc-list>

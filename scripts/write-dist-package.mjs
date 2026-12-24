@@ -54,7 +54,9 @@ for (const componentName of componentNames) {
   const componentDeclaration = await readFile(resolve(distDir, 'components', componentName, 'index.d.ts'), 'utf8')
   await writeFile(
     resolve(distDir, 'components', `${componentName}.d.ts`),
-    componentDeclaration.replaceAll(`./${componentName}.vue`, `./${componentName}/${componentName}.vue`),
+    componentDeclaration
+      .replaceAll(`./${componentName}.vue`, `./${componentName}/${componentName}.vue`)
+      .replaceAll(`'./${componentName}'`, `'./${componentName}/${componentName}'`),
     'utf8',
   )
 }

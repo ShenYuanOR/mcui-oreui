@@ -1,2 +1,2 @@
-export { default } from './McRadioGroup.vue'
+export { default } from './McRadioGroup'
 export * from './McRadioGroup.vue'

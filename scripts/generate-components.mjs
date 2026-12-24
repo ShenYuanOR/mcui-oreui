@@ -49,9 +49,20 @@ for (const componentName of componentNames) {
     ...(vue.includes('class="mc-input') ? ["import '../../styles/shared/input-control.css'"] : []),
     ...(componentCss.includes('{') ? ["import './style.css'"] : []),
   ]
-  const entry = [`export { default } from './${componentName}.vue'`, `export * from './${componentName}.vue'`, ''].join(
+  // index.ts stays a pure re-export so each component entry remains a thin facade over its implementation chunk.
+  const entry = [`export { default } from './${componentName}'`, `export * from './${componentName}.vue'`, ''].join(
     '\n',
   )
+  const wrapper = [
+    "import { withMcDefaults } from '../../framework/defaults'",
+    `import component from './${componentName}.vue'`,
+    '',
+    '/** Absent props fall back to the nearest injected McUI Defaults. */',
+    'const mcComponent: typeof component = /* @__PURE__ */ withMcDefaults(component)',
+    '',
+    'export default mcComponent',
+    '',
+  ].join('\n')
   const style = "@import './component.css';\n"
   const hasCssImports = cssImports.every((cssImport) => vue.includes(cssImport))
   if (!hasCssImports || vue.includes("import './styles'")) {
@@ -61,6 +72,7 @@ for (const componentName of componentNames) {
     await writeFile(vueFile, vue, 'utf8')
   }
   await emit(resolve(componentDir, 'index.ts'), entry)
+  await emit(resolve(componentDir, `${componentName}.ts`), wrapper)
   await emit(resolve(componentDir, 'style.css'), style)
   if (!checkOnly) {
     await rm(resolve(componentDir, 'implementation.ts'), { force: true })

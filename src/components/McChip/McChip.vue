@@ -2,6 +2,7 @@
 import '../../styles/component-core.css'
 import './style.css'
 import { computed, getCurrentInstance } from 'vue'
+import { useMcLocale } from '../../framework/locale'
 import { useMcRoutedAttrs } from '../../utils/attrs'
 defineOptions({ inheritAttrs: false })
 withDefaults(
@@ -18,6 +19,7 @@ const emit = defineEmits<{
   (event: 'close'): void
 }>()
 const { rootAttrs, controlAttrs } = useMcRoutedAttrs()
+const locale = useMcLocale()
 const instance = getCurrentInstance()
 const clickable = computed(() => Boolean(instance?.vnode.props?.onClick))
 </script>
@@ -45,7 +47,7 @@ const clickable = computed(() => Boolean(instance?.vnode.props?.onClick))
       type="button"
       class="mc-chip__close"
       :disabled="disabled"
-      aria-label="Remove"
+      :aria-label="locale.t('remove')"
       @click="emit('close')"
     >
       ×

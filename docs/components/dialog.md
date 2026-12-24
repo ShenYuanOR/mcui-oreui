@@ -64,7 +64,7 @@ const confirmOpen = ref(false)
 
 - Dialog 默认允许点击遮罩或按 Escape 关闭，并显示右上角关闭按钮。
 - Confirm 默认禁用遮罩关闭并隐藏关闭按钮，必须通过取消、确认或显式状态更新完成决策。
-- 两者都由 Overlay 提供焦点陷阱、焦点恢复、页面滚动锁和 Teleport；默认挂载到 `body`。
+- 两者都由 Overlay 提供焦点陷阱、焦点恢复、页面滚动锁和 Teleport；默认挂载到 `body`。直接用 `v-model` 打开（没有 `activator` 插槽）时，关闭后焦点同样回到打开前聚焦的元素。
 
 ## API
 

@@ -76,7 +76,7 @@ Minecraft 风格立体按钮：深色描边 + inset 高光厚度。按住时按�
 
 ## 带 Tooltip
 
-`tip` 属性非空时按钮下方会显示 Tooltip，样式与 [`McTooltip`](./tooltip) 一致，均为 Minecraft 像素风格（白边框 + 黑色阴影 + Mojang 字体）。
+`tip` 属性非空时按钮下方会显示 Tooltip，样式与 [`McTooltip`](./tooltip) 一致，均为 Minecraft 像素风格（白边框 + 黑色阴影 + Mojang 字体）。没有 `tip` 时组件只渲染原生 `<button>`，不包 Tooltip / Overlay，`class`、`style` 等 Attr 都落在这个按钮上；有 `tip` 时这些 Attr 同样落在按钮上。
 
 <div class="mc-demo">
   <mc-button variant="primary" tip="这是提示文本">悬停查看</mc-button>

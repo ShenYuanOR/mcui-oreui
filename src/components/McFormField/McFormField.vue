@@ -51,21 +51,23 @@ const hasMessage = computed(() => hasError.value || Boolean(props.hint) || Boole
     <div class="mc-form-field__control">
       <slot
         :id="controlId"
-        :description-id="description ? descriptionId : undefined"
+        :description-id="description || $slots.description ? descriptionId : undefined"
         :message-id="hasMessage ? messageId : undefined"
       />
     </div>
+    <!-- Errors and hints are separate elements: a freshly inserted role="alert" is announced reliably,
+         while hints/success use role="status" (implicitly polite). Never both on one node. -->
+    <div v-if="hasError" :id="messageId" key="error" class="mc-form-field__message" role="alert">
+      <slot name="message">{{ errorMessages.join(', ') }}</slot>
+    </div>
     <div
-      v-if="hasMessage || $slots.message"
+      v-else-if="hasMessage || $slots.message"
       :id="messageId"
+      key="message"
       class="mc-form-field__message"
-      :role="hasError ? 'alert' : 'status'"
-      aria-live="polite"
+      role="status"
     >
-      <slot name="message">
-        <template v-if="hasError">{{ errorMessages.join(', ') }}</template>
-        <template v-else>{{ success || hint }}</template>
-      </slot>
+      <slot name="message">{{ success || hint }}</slot>
     </div>
   </div>
 </template>
